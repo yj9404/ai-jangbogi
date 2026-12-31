@@ -143,6 +143,7 @@ const allCards = (ds) => ({ ...deckOf(ds, ds.items), groups: GROUPS, presets: pr
 
 // 매시 15분 예약 실행. 이번 주(일요일 시작) 카드가 다 있으면 GenRank를 부르지 않는다.
 // 새 측정 주가 끝났으면 전 품목을 한 번에 받고, 이번 주에 아직 못 받은 품목이 있으면 그 품목만 받아 보탠다.
+const NEXT_TRY = `next_try_v${VERSION}`; // 카드 만드는 방식을 바꾸면 기다리지 않고 바로 다시 받는다
 async function refresh(env) {
   const key = env.GENRANK_API_KEY;
   if (!key || !env.DB) return { status: 'no_key' };
@@ -156,9 +157,9 @@ async function refresh(env) {
   const shown = new Set(cur?.candidates.map((c) => c.key));
   missing.sort((a, b) => shown.has(a.key) - shown.has(b.key)); // 아직 카드가 없는 품목부터
   if (!missing.length) return { status: 'fresh', week: cur.week };
-  const now = Date.now(), nextTry = Number((await db.prepare("SELECT v FROM meta WHERE k = 'next_try'").first())?.v ?? 0);
+  const now = Date.now(), nextTry = Number((await db.prepare('SELECT v FROM meta WHERE k = ?').bind(NEXT_TRY).first())?.v ?? 0);
   if (now < nextTry) return { status: 'throttled', week: cur?.week, missing: missing.length, nextTry: new Date(nextTry).toISOString() };
-  await setMeta(db, 'next_try', String(now + 6 * 3600e3));
+  await setMeta(db, NEXT_TRY, String(now + 6 * 3600e3));
   try {
     let week = cur?.week;
     if (!thisWeek) {
@@ -189,13 +190,13 @@ async function refresh(env) {
     await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(week, now, JSON.stringify(ds)).run();
     await db.prepare('DELETE FROM datasets WHERE week NOT IN (SELECT week FROM datasets ORDER BY week DESC LIMIT 4)').run();
     const left = missing.length - asked.length;
-    if (left) await setMeta(db, 'next_try', String(nextMidnightKST()));
+    if (left) await setMeta(db, NEXT_TRY, String(nextMidnightKST()));
     const summary = { status: 'updated', week, at: new Date().toISOString(), added: add.tried, cards: ds.candidates.length, left, skipped: add.skipped, missing: res.missing ?? [] };
     await setMeta(db, 'last_result', JSON.stringify(summary));
     memo.at = 0; memo.latest = null; memo.weeks.delete(week);
     return summary;
   } catch (e) {
-    if (e.code === 'QUOTA_EXCEEDED') await setMeta(db, 'next_try', String(now + Math.min(e.retryAfter || 3600, 86400) * 1000));
+    if (e.code === 'QUOTA_EXCEEDED') await setMeta(db, NEXT_TRY, String(now + Math.min(e.retryAfter || 3600, 86400) * 1000));
     const summary = { status: 'error', at: new Date().toISOString(), error: String(e.message).slice(0, 300), code: e.code };
     await setMeta(db, 'last_result', JSON.stringify(summary));
     return summary;

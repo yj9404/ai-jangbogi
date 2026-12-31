@@ -4,7 +4,7 @@ import { ITEMS, modelName } from './items.js';
 import { reasons, WEAK } from './mask.js';
 
 // 카드 만드는 방식을 바꾸면 올린다. 이번 주에 이미 받은 품목도 새 방식으로 다시 받는다.
-export const VERSION = 2;
+export const VERSION = 3;
 const PER_ITEM = 4; // 품목당 최대 카드 수
 
 // results: { [questionSlug]: /questions/{slug}/results 응답 }. 결과가 없는 품목은 건너뛴다.

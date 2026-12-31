@@ -35,13 +35,16 @@ const GENERIC = new Set(('인버터 벽걸이 대용량 오븐형 시리즈 프�
   '김치 포기김치 배추김치 전라도 별미 쌀 백미 현미 커피 믹스 스틱 모카 라떼 아메리카노 디카페인 블랙 연유 감자칩 과자 요거트 그릭 플레인 무가당 ' +
   '즉석밥 아이스크림 파인트 초콜릿 바닐라 그래놀라 시리얼 견과 하루 하루견과 주방세제 식기 맨손 욕실 세정제 청소 곰팡이 샴푸 치약 미백 화이트닝 ' +
   '선크림 선스크린 무기자차 수분 장벽 진정 보습 피부 마일드 그린 저자극 약산성 순한 바디워시 바디 크림 수분크림 젤 로션 생리대 유기농 천연 순면커버 ' +
-  '중형 대형 소형 기저귀 팬티 팬티형 밴드 물티슈 아기 캡형 리필 엠보싱 도톰한 사료 강아지 고양이 모래 벤토나이트 두부모래 먼지없는').split(/\s+/));
+  '중형 대형 소형 기저귀 팬티 팬티형 밴드 물티슈 아기 캡형 리필 엠보싱 도톰한 사료 강아지 고양이 모래 벤토나이트 두부모래 먼지없는 ' +
+  '샤워부스 스테인리스 타일 줄눈 물때 세라마이드 히알루론산 피스타치오 브라우니 어니언 머스크 딸기 녹차').split(/\s+/));
+// 이름 속 네 자리 숫자("○○ 3100"의 3100)도 가린다. 용량과 연도로 흔히 쓰는 숫자는 뺀다.
+const MODEL_NO = /^(?!1000$|1500$|2000$|20[23]\d$)\d{4}$/;
 export function nameTokens(names, generic = new Set()) {
   const out = new Set();
   for (const n of names) {
     for (const t of String(n ?? '').split(/[\s()[\]/+,·&]+/)) {
       const w = t.trim();
-      if (w.length < 2 || /\d/.test(w) || GENERIC.has(w) || generic.has(w) || w === n) continue;
+      if (w.length < 2 || (/\d/.test(w) && !MODEL_NO.test(w)) || GENERIC.has(w) || generic.has(w) || w === n) continue;
       out.add(w);
     }
   }
@@ -102,10 +105,11 @@ export function reasons(text, names, others = [], { min = 12, max = 120, generic
     let rest = bare;
     for (const w of gen) rest = rest.replaceAll(w, '');
     if (rest.replace(FILLER, '').length < 8) score -= 8;
-    if (LISTING.test(masked)) score -= 5;
+    if (LISTING.test(masked)) score -= 7;
     if (/^["“'‘]/.test(masked)) score -= 6; // 영상 자막이나 남의 말을 그대로 옮긴 문장
+    if (/^\(/.test(masked) || /^[^(]*\)/.test(masked)) score -= 8; // 괄호 중간에서 잘린 문장
     if (/^다만|^하지만|^참고로|비싼|아쉽|단점|거칠|않다는|빠져 있/.test(masked)) score -= 4;
-    if (MAKER.test(masked) || /[A-Z][a-z]{2,}/.test(masked) || /[가-힣]○○|○○[A-Z]/.test(masked)) score -= 5; // 가려도 티가 나는 문장
+    if (MAKER.test(masked) || /[A-Z][a-z]{2,}/.test(masked) || /[가-힣]○○|○○[A-Z\d]|○○ \d{4}/.test(masked) || PARTIAL.test(masked)) score -= 8; // 가려도 티가 나는 문장
     scored.push({ score, i, under, text: len > max ? cut(masked, max) : masked });
   };
   const has = (t) => { mine.lastIndex = 0; return mine.test(t); };
@@ -126,9 +130,11 @@ export const maskReason = (...args) => reasons(...args)[0]?.text ?? null;
 export const WEAK = 5; // 이 점수보다 낮은 문장은 고를 거리가 약하다
 
 const FILLER = /하나만|고르라면|고르면|고른다면|원하면|원할때|우선|먼저|추천해요|추천합니다|추천할게요|추천드려요|추천|후보예요|후보|무난한|무난|데일리|언급됩니다|언급|꼽힙니다|꼽|인기|브랜드|제품|대표|가장|자주|많이|으로는|로는|등이|에요|예요|입니다|합니다|해요|있어요|있습니다|국내|한국에서/g;
-const LISTING = /여러 브랜드|각 브랜드|다양한 브랜드|브랜드로는|브랜드마다|등이 (?:자주|많이|언급|꼽)|등이 |등 다양한|정리해|기준으로 추천|추천해 드|비교해 보|비교해보|함께 비교|공식 ?(?:몰|페이지|홈페이지)|확인할 수|확인하세요|회원권|참고로|리뷰 사이트|품종에 따라|신중/;
+const LISTING = /AI 분석|AI 서비스|질문에는|개 브랜드|브랜드별|각기 다른|대표 제품들|라이벌|신청합니다|여러 브랜드|각 브랜드|다양한 브랜드|브랜드로는|브랜드마다|등이 (?:자주|많이|언급|꼽)|등이 |등 다양한|정리해|기준으로 추천|추천해 드|비교해 보|비교해보|함께 비교|공식 ?(?:몰|페이지|홈페이지)|확인할 수|확인하세요|회원권|참고로|리뷰 사이트|품종에 따라|신중/;
 // 이름을 가려도 회사 이름이 남으면 바로 알아챈다
-const MAKER = /깨끗한나라|유한킴벌리|농협|제일제당|생활건강|아모레|애경|대상 |풀무원|동원|오뚜기|농심|삼양|롯데|이마트|코스트코|쿠팡|홈플러스|다이소|올리브영|컬리|삼성|LG|엘지|임플란트/;
+const MAKER = /깨끗한나라|유한킴벌리|농협|제일제당|생활건강|아모레|애경|대상 |풀무원|동원|오뚜기|농심|삼양|롯데|이마트|코스트코|쿠팡|홈플러스|다이소|올리브영|컬리|삼성|LG|엘지|임플란트|이사방|로켓배송|투움바|AI 콤보/;
+// "○○리 향"처럼 이름이 반만 가려진 문장. ○○ 바로 뒤에는 조사만 올 수 있다.
+const PARTIAL = /○○(?!이|가|은|는|을|를|의|도|와|과|로|으로|나|에|보다|처럼|만|라|답|같|까지|부터|맛|표)[가-힣]/;
 
 function cut(s, max) {
   const t = s.slice(0, max);

@@ -52,7 +52,7 @@ test('이번 주에 못 받은 품목만 남은 한도만큼 보태고, 다 받�
   await call('/api/refresh', {}).catch(() => {}); // 표 만들기(한도 0이라 받지 못함)
   const old = answer('food-instant-best-spicy-ramen').responses[0].entities.map((e, i) => ({ id: `weekly-${i + 1}`, situation: 'weekly', item: '매운 라면', icon: '라면', reason: `이유 ${i}`, ai: 'A', aiCount: 1, aiTotal: 3, brand: e.name, entitySlug: e.slug, questionSlug: 'food-instant-best-spicy-ramen', questionText: '', categoryKey: 'c' }));
   await env.DB.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(sunday, 0, JSON.stringify({ week: sunday, situations: [{ id: 'weekly' }], candidates: old })).run();
-  const again = () => env.DB.prepare("DELETE FROM meta WHERE k = 'next_try'").run();
+  const again = () => env.DB.prepare("DELETE FROM meta WHERE k LIKE 'next_try%'").run();
   await again(); left = 10;
   const a = await call('/api/refresh', {});
   assert.equal(a.status, 'updated'); assert.equal(a.added.length, 10); assert.equal(a.left, ITEMS.length - 10);
