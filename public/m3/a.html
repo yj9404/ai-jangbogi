@@ -81,7 +81,7 @@ a{color:inherit;text-underline-offset:3px}
 .mid h1{font-size:clamp(32px,9.4vw,60px)}.two .none{display:none}
 .mid p{margin:0;font-weight:500;font-size:17px;max-width:34em}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
-.two .cart{height:auto;aspect-ratio:1.55;--ch:min(15vw,100px)}
+.two .cart{height:auto;aspect-ratio:1.55;--ch:min(21vw,100px)}
 .two{position:relative}.two::before{content:"";position:absolute;z-index:-1;left:-60vw;right:-60vw;top:66%;height:120vh;background:repeating-linear-gradient(90deg,var(--floor) 0 72px,var(--floor2) 72px 144px);border-top:4px solid var(--ink)}.two b{display:block;width:max-content;margin:2px auto 0;font-weight:800;background:#fff;border-radius:9px;padding:2px 11px;position:relative}
 .col{display:flex;flex-direction:column;gap:14px;max-width:460px}
 .floor2{position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(90deg,var(--floor) 0 72px,var(--floor2) 72px 144px);border-top:4px solid var(--ink)}
@@ -128,15 +128,15 @@ details ul{margin:0;padding:0;list-style:none}
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;visibility:hidden;background:var(--ink);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;transition:transform .3s var(--out),opacity .2s,visibility .3s;z-index:60;width:max-content;max-width:88vw}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media (min-width:820px){
- :root{--ch:min(15vw,17dvh,180px)}.top h1 br{display:none}.top h1{font-size:clamp(30px,3.4vw,44px)}
+ :root{--ch:min(15vw,15.5dvh,170px)}.top h1 br{display:none}.top h1{font-size:clamp(30px,3.4vw,44px)}
  .top{padding:26px 40px 0}
  .steps button:not([aria-current]) span{display:inline}.steps button{font-size:16px;padding-right:14px}
  .veto{width:78px;height:78px;font-size:15px}
  .cart{height:calc(var(--ch)*.86)}
  .pod{--c:150px}
- .two .cart{--ch:92px}
+ .two .cart{--ch:150px}
 }
-@media (max-height:680px){.top{padding-top:8px;gap:4px 12px}.top h1{font-size:21px}.steps button{height:42px}.veto{width:54px;height:54px;font-size:12px}.bubble p{font-size:16px;line-height:1.36}.bubble{padding:9px 14px 8px}.btn{height:48px}.cart{height:calc(var(--ch)*.96)}.acts{margin-top:8px}.dock{padding-bottom:10px}}
+@media (max-height:680px) and (max-width:819px){:root{--ch:min(24vw,12.8dvh)}}@media (max-height:680px){.top{padding-top:8px;gap:4px 12px}.top h1{font-size:21px}.steps button{height:42px}.veto{width:54px;height:54px;font-size:12px}.bubble p{font-size:16px;line-height:1.36}.bubble{padding:9px 14px 8px}.btn{height:48px}.cart{height:calc(var(--ch)*.96)}.acts{margin-top:8px}.dock{padding-bottom:10px}}
 @media (hover:hover) and (pointer:fine){.ch:not(.held):hover .in{transform:translateY(-4%)}.ch.on:not(.held):hover .in{transform:translateY(-9%) scale(1.1)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 </style></head>
@@ -160,7 +160,7 @@ function guy(c,o={}){const s=`stroke="${I}" stroke-width="4" stroke-linejoin="ro
  <g><circle cx="48" cy="74" r="5" fill="${I}"/><circle cx="72" cy="74" r="5" fill="${I}"/><path d="M50 84q10 11 20 0z" fill="#fff" ${s} stroke-width="3"/></g>
  ${o.open?'':`<g class="bagg"><path d="M25 8h70l8 88-6 5-7-5-7 5-8-5-7 5-8-5-8 5-7-5-8 5-7-5-7 5-6-5z" fill="#D9A05B" ${s}/><path d="M82 8h13l8 88-6 5-7-5z" fill="#B97E3D" ${s}/><path d="M25 8l10 9h50l10-9" fill="none" ${s} stroke-width="3"/>
  <g class="lid"><ellipse cx="43" cy="52" rx="11" ry="12.5" fill="#fff" ${s}/><ellipse cx="68" cy="52" rx="11" ry="12.5" fill="#fff" ${s}/><g class="pu"><circle cx="43" cy="53" r="5.5" fill="${I}"/><circle cx="68" cy="53" r="5.5" fill="${I}"/></g></g><path d="${MOUTH[c.v]}" transform="translate(-4 0)" fill="none" ${s}/>${o.x?`<g transform="rotate(-9 60 50)"><path d="M34 26l52 52M86 26L34 78" stroke="#FF4F37" stroke-width="13" stroke-linecap="round"/></g>`:''}</g>`}</svg>`}
-const CART=(n)=>`<svg class="front" viewBox="0 0 620 160" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${I}" stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"><path d="M4 26h40l14 14 32 76h460l44-76H58z" fill="#ffffffa8"/><path d="M78 64h488M84 90h468M160 40l14 76M260 40l6 76M360 40l-2 76M460 40l-12 76" stroke-width="4"/></g></svg><svg class="front" viewBox="0 0 620 160" aria-hidden="true"><g fill="#fff" stroke="${I}" stroke-width="7"><circle cx="150" cy="142" r="13"/><circle cx="490" cy="142" r="13"/></g></svg>`;
+const CART=(n)=>`<svg class="front" viewBox="0 0 620 160" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${I}" stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"><path d="M4 26h40l14 14 32 76h460l44-76H58z" fill="#ffffff70"/><path d="M78 64h488M84 90h468M160 40l14 76M260 40l6 76M360 40l-2 76M460 40l-12 76" stroke-width="4"/></g></svg><svg class="front" viewBox="0 0 620 160" aria-hidden="true"><g fill="#fff" stroke="${I}" stroke-width="7"><circle cx="150" cy="142" r="13"/><circle cx="490" cy="142" r="13"/></g></svg>`;
 const S={round:0,on:0,mine:{},open:{},done:{},scene:'pick'};
 const round=()=>M.cards.filter(c=>c.item===S.round);
 const picked=()=>M.cards.filter(c=>S.mine[c.id]===1);
@@ -169,7 +169,7 @@ const HIDE='<span class="hide" role="img" aria-label="봉투로 가린 브랜드
 
 function pick(){
  S.scene='pick';const cs=round();
- app.innerHTML=`<section class="scene"><div class="top"><h1>마음에 드는 물건을<br>카트에 태워 주세요</h1><button class="veto" id="veto"></button><nav class="steps" aria-label="주간 장보기 품목">${M.D.items.map((it,i)=>`<button data-r="${i}" ${i===S.round?'aria-current="step"':''} aria-label="${it.name}">${guy({kind:it.key,v:0},{open:1})}<span>${it.name}</span></button>`).join('')}</nav></div>
+ app.innerHTML=`<section class="scene"><div class="top"><h1>마음에 드는 물건을 <br>카트에 태워 주세요</h1><button class="veto" id="veto"></button><nav class="steps" aria-label="주간 장보기 품목">${M.D.items.map((it,i)=>`<button data-r="${i}" ${i===S.round?'aria-current="step"':''} aria-label="${it.name}">${guy({kind:it.key,v:0},{open:1})}<span>${it.name}</span></button>`).join('')}</nav></div>
  <div class="stage"><div class="floor"></div><div class="bubble" aria-live="polite">${cs.map(c=>`<div data-b="${c.id}"><p>${M.mask(c.reason,HIDE)}</p><small><span>${c.ai}의 답</span><span>AI 6곳 중 ${c.n}곳이 추천</span><a href="${M.qUrl(c.item)}" target="_blank" rel="noopener">질문 원문</a></small></div>`).join('')}<svg class="tail" viewBox="0 0 34 24" aria-hidden="true"><path d="M3 0c2 10 6 18 14 22C22 16 28 8 31 0" fill="#fff" stroke="${I}" stroke-width="3" stroke-linejoin="round"/><path d="M4 0h26" stroke="#fff" stroke-width="6"/></svg></div>
  <div class="line">${cs.map((c,i)=>`<button class="ch" data-c="${c.id}" aria-label="${c.itemName} 후보 ${i+1}"><span class="in">${guy(c)}</span></button>`).join('')}</div></div>
  <div class="dock"><div class="cart" id="cart"><div class="load"></div>${CART()}<span class="none">끌어다 놓아도 돼요</span></div><div class="acts"><button class="btn red" id="ride"></button><button class="btn" id="next"></button></div></div></section>`;
