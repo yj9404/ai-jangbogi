@@ -1,0 +1,7 @@
+{
+  // 자리표시용 설정. 클로2가 실제 구조(정적 자산 + API + D1)에 맞게 바꾼다.
+  // 배포는 Cloudflare Workers Builds(Git 연동)가 main push 때 `npx wrangler deploy`로 한다.
+  "name": "ai-jangbogi",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}
