@@ -82,7 +82,7 @@ a{color:inherit;text-underline-offset:3px}
 .mid p{margin:0;font-weight:500;font-size:17px;max-width:34em}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .two .cart{height:auto;aspect-ratio:1.55;--ch:min(15vw,100px)}
-.two b{display:block;text-align:center;font-weight:800;margin-top:4px}
+.two{position:relative}.two::before{content:"";position:absolute;z-index:-1;left:-60vw;right:-60vw;top:66%;height:120vh;background:repeating-linear-gradient(90deg,var(--floor) 0 72px,var(--floor2) 72px 144px);border-top:4px solid var(--ink)}.two b{display:block;width:max-content;margin:2px auto 0;font-weight:800;background:#fff;border-radius:9px;padding:2px 11px;position:relative}
 .col{display:flex;flex-direction:column;gap:14px;max-width:460px}
 .floor2{position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(90deg,var(--floor) 0 72px,var(--floor2) 72px 144px);border-top:4px solid var(--ink)}
 /* 공개 */
@@ -227,7 +227,7 @@ let pt=null;addEventListener('pointermove',e=>{if(M.still)return;if(!pt)requestA
 
 const miniCart=(cs,name)=>`<div><div class="cart"><div class="load">${cs.map(c=>`<span class="mini">${guy(c)}</span>`).join('')}</div>${CART()}</div><b>${name}</b></div>`;
 function invite(){S.scene='invite';const n=picked().length;
- app.innerHTML=`<section class="scene"><div class="floor2"></div><div class="mid"><h1>${n?`내 카트에<br>${n}개 태웠어요`:'아직 아무것도<br>안 태웠어요'}</h1><p>${M.you}이 고르기 전에는 서로의 카트가 안 보여요. 둘 다 태운 물건만 봉투를 벗어요.</p><div class="two">${miniCart(picked(),M.me+' 카트')}<div id="yc">${miniCart([],M.you+' 카트')}</div></div><div class="col" id="col">${n?`<button class="btn red" id="send">${M.you}에게 초대 링크 보내기</button><button class="btn" id="solo">가상 상대와 혼자 해 보기</button>`:''}<button class="btn" id="bk" ${n?'hidden':''}>다시 고르기</button></div></div></section>`;
+ app.innerHTML=`<section class="scene"><div class="mid"><h1>${n?`내 카트에<br>${n}개 태웠어요`:'아직 아무것도<br>안 태웠어요'}</h1><p>${M.you}이 고르기 전에는 서로의 카트가 안 보여요. 둘 다 태운 물건만 봉투를 벗어요.</p><div class="two">${miniCart(picked(),M.me+' 카트')}<div id="yc">${miniCart([],M.you+' 카트')}</div></div><div class="col" id="col">${n?`<button class="btn red" id="send">${M.you}에게 초대 링크 보내기</button><button class="btn" id="solo">가상 상대와 혼자 해 보기</button>`:''}<button class="btn" id="bk" ${n?'hidden':''}>다시 고르기</button></div></div></section>`;
  $('#bk').onclick=()=>{S.round=0;pick()};if(!n)return;
  $('#solo').onclick=()=>reveal();
  $('#send').onclick=async()=>{$('#col').innerHTML=`<p role="status"><b>${M.you}이 고르는 중이에요.</b> 다 고르면 여기로 카트가 들어와요.</p>`;await M.wait(1700);const ys=M.cards.filter(c=>M.partner[c.id]===1),y=$('#yc');if(!y)return;y.innerHTML=miniCart(ys,M.you+' 카트');if(!M.still)y.animate([{transform:'translateX(70vw)'},{transform:'translateX(-6px) rotate(-2deg)',offset:.8},{transform:'none'}],{duration:700,easing:'cubic-bezier(.2,.8,.3,1)'});$('#col').innerHTML=`<button class="btn red" id="see">${M.you}도 다 골랐어요. 맞춰 보기</button>`;$('#see').onclick=()=>reveal()}}
