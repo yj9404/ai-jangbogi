@@ -45,7 +45,7 @@ async function getDataset(env, week, need) {
       if (!week) { memo.latest = ds; memo.at = Date.now(); }
       return ds;
     }
-  } catch (e) { console.error('dataset', e); }
+  } catch (e) { memo.error = String(e?.message ?? e).slice(0, 200); console.error('dataset', e); }
   if (!week) { memo.latest = BUNDLED; memo.at = Date.now(); }
   return week ? (bundled.week === week ? BUNDLED : await getDataset(env)) : BUNDLED;
 }
@@ -218,9 +218,10 @@ async function api(req, env, url) {
 
   if (m === 'GET' && parts[1] === 'status') {
     const ds = await getDataset(env);
-    let last = null;
+    let last = null, weeks = null;
+    try { if (env.DB) weeks = (await env.DB.prepare('SELECT week, built_at, length(json) AS bytes FROM datasets').all()).results; } catch {}
     try { if (env.DB) last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'last_result'").first())?.v ?? 'null'); } catch {}
-    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
+    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last, weeks, error: memo.error });
   }
 
   // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.
