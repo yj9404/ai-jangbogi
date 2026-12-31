@@ -18,3 +18,5 @@
 - 2026-12-31 · D1 `ai-jangbogi`(바인딩 DB) 연결. 원격 마이그레이션 대신 Worker가 첫 요청 때 CREATE TABLE IF NOT EXISTS로 테이블 생성. 미리보기용 `previews: {}` 추가 · 클로 D1 생성·빌드 로그 (이슈 #1)
 - 2026-12-31 · 상황별 GenRank 질문 12개 확정(신혼: 세탁건조기·퀸 매트리스·호텔식 침구·식기세척기 / 이사: 포장이사 업체·직수형 정수기·로봇청소기·공기청정기 / 주간 장보기: 매운 라면·세탁세제·생수·화장지). 2026-12-27 주 실제 응답으로 카드 48장 생성 확인 · 클로2
 - 2026-12-31 · GenRank 데이터는 Worker 예약 실행(매시 15분)이 새 측정 주를 확인해 받아 가공한 카드만 D1에 저장(최근 4주). 저장소·빌드에는 원본도 가공본도 넣지 않음. 키는 GitHub 시크릿이 아니라 Cloudflare Worker 비밀 변수 `GENRANK_API_KEY`가 필요. 받은 키는 사이트 발급 키라 하루 100회 한도라서 빌드마다 부르는 방식은 버림 · 클로2
+- 2026-12-31 · Worker 비밀 변수는 GitHub Actions(`worker-secret.yml`)가 GitHub 시크릿 `GENRANK_API_KEY`를 `wrangler secret put`(운영)과 `wrangler preview secret put`(미리보기)로 옮긴다. 토큰은 YJ가 넣은 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`. 대시보드에서 손으로 넣을 필요 없음 · YJ
+- 2026-12-31 · 검색 노출: 상황별 주소 `/s/{상황}`, 품목 페이지 `/q/{질문}`(서버에서 그림), 초대 링크 `/p/{id}` 미리보기 문구(noindex), sitemap·robots, og.png 1200×630 · 클로2

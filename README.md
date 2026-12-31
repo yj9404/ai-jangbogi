@@ -75,7 +75,7 @@
 
 - **Cloudflare Workers**: 정적 화면(`public/`) + API(`src/worker.js`) + 검색·공유용 서버 화면(`src/pages.js`)
 - **D1**(SQLite): 페어(각자 고른 것, 메모 체크)와 주간 카드 데이터. 테이블은 Worker가 첫 요청 때 만듭니다(`migrations/0001_init.sql`과 같은 내용).
-- **GenRank 호출**은 Worker 예약 실행에서만 합니다. 브라우저에서는 부르지 않고, 키는 Worker 비밀 변수 `GENRANK_API_KEY`로만 들어갑니다. 원본 응답은 저장소·빌드·D1 어디에도 두지 않고, 가공한 카드만 D1에 둡니다.
+- **GenRank 호출**은 Worker 예약 실행에서만 합니다. 브라우저에서는 부르지 않고, 키는 Worker 비밀 변수 `GENRANK_API_KEY`로만 들어갑니다. 이 비밀 변수는 GitHub Actions(`.github/workflows/worker-secret.yml`)가 GitHub 시크릿에서 옮겨 넣고, 값은 로그에 찍지 않습니다. 원본 응답은 저장소·빌드·D1 어디에도 두지 않고, 가공한 카드만 D1에 둡니다.
 - D1에 데이터가 아직 없으면 빌드 때 만든 **가짜 데이터**로 동작하고, 화면 위에 가짜 데이터라는 띠가 뜹니다.
 - 배포: Cloudflare Workers Builds(Git 연동). `main`은 운영, 다른 브랜치는 미리보기 주소로 빌드됩니다.
 
