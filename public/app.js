@@ -141,14 +141,14 @@ async function choose(first) {
     $$('.mags button').forEach((b) => b.setAttribute('aria-pressed', sel.includes(b.dataset.k)));
     $$('.chips button').forEach((b) => { const p = ALL.presets.find((x) => x.id === b.dataset.p); b.setAttribute('aria-pressed', p.items.length === sel.length && p.items.every((k) => sel.includes(k))); });
     $('#n').textContent = l.length ? `${l.length}개` : '';
-    $('#lst').textContent = l.length ? l.map((i) => i.item).join(', ') : '살 것을 눌러 적어 주세요';
+    $('#lst').textContent = l.length ? names(l) : '살 것을 눌러 적어 주세요';
     $('#clear').hidden = !l.length;
     const go = $('#go'); go.disabled = !l.length; go.textContent = l.length ? '이대로 쪽지 붙이기' : '품목을 골라 주세요';
   };
   $$('.mags button').forEach((b) => { b.onclick = () => {
     const k = b.dataset.k;
     if (sel.includes(k)) sel = sel.filter((x) => x !== k);
-    else if (sel.length >= ALL.max) { buzz(14); return toast(`한 번에 ${ALL.max}개까지 골라요. 하나를 빼고 담아 주세요.`); }
+    else if (sel.length >= ALL.max) { buzz(14); return toast(`${ALL.max}개까지 담을 수 있어요. 하나를 빼 주세요.`); }
     else sel.push(k);
     buzz(); paintSel();
     if (!still() && sel.includes(k)) $('svg', b).animate([{ transform: 'translateY(-14px) rotate(-7deg)' }, { transform: 'scale(1.08,.9)', offset: 0.55 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
