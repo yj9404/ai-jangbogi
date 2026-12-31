@@ -1,7 +1,14 @@
 // 시안 세 개가 같이 쓰는 것: 카드, 매칭, 스프링, 끌기.
 (() => {
-  // data.js가 없으면(저장소 미리보기) 주소 뒤 #d=로 받은 카드를 쓴다.
-  if (!window.DATA) { try { const h = (location.hash.match(/d=([^&]+)/) || (parent !== window && parent.location.hash.match(/d=([^&]+)/)) || [])[1]; window.DATA = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(decodeURIComponent(h)), (c) => c.charCodeAt(0)))); } catch { window.DATA = { week: '', weekKo: '', items: [], cards: [] }; } }
+  // data.js가 없는 저장소 미리보기에서는 주소 뒤 #d=로 한 번 받은 카드를 이 브라우저에만 두고 쓴다.
+  if (!window.DATA) {
+    try {
+      const h = (location.hash.match(/d=([^&]+)/) || [])[1];
+      if (h) localStorage.setItem('m3', new TextDecoder().decode(Uint8Array.from(atob(decodeURIComponent(h)), (c) => c.charCodeAt(0))));
+      window.DATA = JSON.parse(localStorage.getItem('m3'));
+    } catch {}
+    window.DATA ||= { week: '', weekKo: '', items: [{ key: 'ramen', name: '' }], cards: [] };
+  }
   const D = window.DATA;
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
   const cards = D.cards.map((c, i) => ({ id: i, item: c[0], reason: c[1], ai: c[2], n: c[3], brand: c[4], slug: c[5], ...{ kind: D.items[c[0]].key, itemName: D.items[c[0]].name, v: i % 4 } }));
