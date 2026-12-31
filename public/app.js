@@ -134,7 +134,7 @@ async function choose(first) {
   app.innerHTML = `<section class="pick enamel choose ${ALL.sample ? 'has-sample' : ''}">${sampleNote(ALL.sample)}
     <header class="head"><h1>오늘 뭐 살까요?</h1><p>고른 품목마다 AI가 추천한 이유가 쪽지로 붙어요. 둘 다 남긴 쪽지만 장보기 메모에 올라가요.</p>
       <div class="chips" role="group" aria-label="한 번에 담기">${ALL.presets.map((p) => `<button data-p="${esc(p.id)}">${esc(p.label)}</button>`).join('')}</div></header>
-    <div class="door-scroll" id="ds">${ALL.groups.map((g) => { const l = ALL.items.filter((i) => i.group === g.id); return l.length ? `<h2 id="g-${g.id}">${esc(g.label)}</h2><ul class="mags" aria-labelledby="g-${g.id}">${l.map((i) => `<li><button data-k="${esc(i.key)}">${icon(i.icon, 0)}<span>${esc(i.item)}</span></button></li>`).join('')}</ul>` : ''; }).join('')}${src(ALL.week)}</div>
+    <div class="door-scroll" id="ds">${ALL.groups.map((g) => { const l = ALL.items.filter((i) => i.group === g.id); return l.length ? `<section><h2 id="g-${g.id}">${esc(g.label)}</h2><ul class="mags" aria-labelledby="g-${g.id}">${l.map((i) => `<li><button data-k="${esc(i.key)}">${icon(i.icon, 0)}<span>${esc(i.item)}</span></button></li>`).join('')}</ul></section>` : ''; }).join('')}${src(ALL.week)}</div>
     <div class="list"><div class="memo"><b id="n"></b><p id="lst" role="status"></p><button id="clear">비우기</button></div><button class="btn" id="go"></button></div></section>`;
   const paintSel = () => {
     const l = ALL.items.filter((i) => sel.includes(i.key));
@@ -161,6 +161,8 @@ async function choose(first) {
     openDoor(keys);
   };
   paintSel();
+  // 묶음 주소로 들어오면 담긴 품목이 아래에 있을 수 있어 그 자리까지 내려 둔다.
+  if (first?.length) $(`[data-k="${sel[0]}"]`).closest('section').scrollIntoView();
 }
 
 // ── 2. 내 문: 싫은 쪽지 떼기 ──────────────────────────
