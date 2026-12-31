@@ -16,6 +16,8 @@ export function buildDataset(results, { week, sample = false } = {}) {
       if (!res) { out.skipped.push(`${it.question}: 결과 없음`); continue; }
       const ok = (res.responses ?? []).filter((r) => r.status === 'ok' && r.response_text);
       const allNames = [...new Set(ok.flatMap((r) => (r.entities ?? []).map((e) => e.name)))];
+      // 질문 문장과 품목 이름에 나온 낱말은 브랜드가 아니라 품목이라 가리지 않는다.
+      const generic = new Set(`${res.question?.text ?? ''} ${it.item}`.split(/[\s,.?!]+/).flatMap((w) => [w, w.replace(/(을|를|이|가|은|는|에|의|로|으로|도|만)$/, '')]).filter((w) => w.length >= 2));
       const by = new Map();
       for (const r of ok) {
         for (const e of r.entities ?? []) {
@@ -23,7 +25,7 @@ export function buildDataset(results, { week, sample = false } = {}) {
           const b = by.get(e.id) ?? { e, ais: new Set(), ranks: [], reasons: [] };
           b.ais.add(r.model_id);
           b.ranks.push(e.rank ?? 9);
-          const reason = maskReason(r.response_text, [e.name, ...(e.aliases ?? [])], allNames);
+          const reason = maskReason(r.response_text, [e.name, ...(e.aliases ?? [])], allNames, { generic });
           if (reason) b.reasons.push({ text: reason, model: r.model_id, rank: e.rank ?? 9 });
           by.set(e.id, b);
         }
