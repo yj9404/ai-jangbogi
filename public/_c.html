@@ -9,6 +9,7 @@ const picks=(cards,keep)=>{const n={},o={};for(const c of cards){n[c.item]=(n[c.
 const show=(id)=>{document.querySelectorAll('iframe').forEach(f=>f.src='/p/'+id);document.title=id};
 if(q.has('mk')){const s=q.get('mk')||'weekly';const d=await J('/api/cards?s='+s);const r=await J('/api/pairs',{s,name:'민지'});await J('/api/pairs/'+r.id+'/picks',{t:r.token,picks:picks(d.cards,[1,2])});
 const p=picks(d.cards,[2,3]);localStorage.setItem('jb:draft:'+r.id,JSON.stringify({z:3,pass:Object.fromEntries(Object.keys(p).filter(k=>p[k]==='pass').map(k=>[k,1])),x:null}));localStorage.setItem('T:'+r.id,r.token);show(r.id)}
+if(q.has('z')){const s=q.get('z');const d=await J('/api/cards?s='+s);const r=await J('/api/pairs',{s,name:'민지'});await J('/api/pairs/'+r.id+'/picks',{t:r.token,picks:picks(d.cards,[1,2])});const b=await J('/api/pairs/'+r.id+'/join',{name:'지훈'});await J('/api/pairs/'+r.id+'/picks',{t:b.token,picks:picks(d.cards,q.has('m')?[1,2]:[3,4])});show(r.id)}
 if(q.has('b')){const id=q.get('b');const v=await J('/api/pairs/'+id);const r=await J('/api/pairs/'+id+'/join',{name:'지훈'});localStorage.setItem('T:'+id,r.token);if(!q.has('jo')){const d=await J('/api/cards?s='+v.situation.id);await J('/api/pairs/'+id+'/picks',{t:r.token,picks:picks(d.cards,[1,3])})}document.title='joined'}
 if(q.has('ck')){const [id,c]=q.get('ck').split(',');document.title=JSON.stringify(await J('/api/pairs/'+id+'/check',{t:localStorage.getItem('T:'+id),cardId:c,checked:true}))}
 })()</script>

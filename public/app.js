@@ -358,6 +358,7 @@ async function solo() {
   $('#col').innerHTML = ''; text('가상 상대도 쪽지를 떼는 중', '품목마다 두 장까지, 같은 규칙으로 골라요.');
   try {
     const [r] = await Promise.all([api('/api/solo', { s: S.deck.situation.id, w: S.deck.week, picks: myPicks(), n: S.tries }), wait(900)]);
+    store.del(S.draftKey); // 다음에 열면 첫 칸부터 새로 시작한다
     const key = `jb:solo:${r.situation.id}:${r.week}:${S.tries}`;
     const view = { ...r, mode: 'solo', me: '나', you: '가상 상대', yours: r.result.likedB, checks: store.get(key) || {} };
     view.onCheck = async (id, on) => { if (on) view.checks[id] = 'a'; else delete view.checks[id]; store.set(key, view.checks); };
@@ -571,7 +572,7 @@ function loading() {
 }
 function notice(title, body, buttons) {
   enter('notice');
-  app.innerHTML = `<section class="pick enamel only"><div class="grip" aria-hidden="true"></div><div class="card still" style="--p:#FFE36B" role="alert">${mag(0)}<p>${esc(title)}</p><div class="meta">${esc(body)}</div><div class="r one">${buttons}</div></div>${src()}</section>`;
+  app.innerHTML = `<section class="pick enamel only"><div class="card still" style="--p:#FFE36B" role="alert">${mag(0)}<p>${esc(title)}</p><div class="meta">${esc(body)}</div><div class="r one">${buttons}</div></div>${src()}</section>`;
 }
 function failed(err, retry) {
   console.error(err);
