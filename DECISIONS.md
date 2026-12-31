@@ -12,3 +12,11 @@
 - 2026-12-31 · 배포: Cloudflare Workers Builds Git 연동, 연결은 클로가 함 · YJ
 - 2026-12-31 · GenRank 키는 나중에 YJ가 정함, 그 전엔 가짜 데이터로 개발 · YJ
 - 2026-12-31 · Cloudflare Worker ai-jangbogi Git 연동 완료, 첫 빌드 성공(https://ai-jangbogi.yjlee-k94.workers.dev) · 클로
+- 2026-12-31 · 디자인: E안 초콜릿(물건 그림 타일을 담고 빼는 방식, 짙은 갈색 #3B2418 바탕·흰 타일·딸기색 #FF8FB1 버튼, Do Hyeon + Noto Sans KR). 1차 시안 A~C는 YJ가 흔한 AI 디자인이라 반려, Hinge·Spotify Blend·Partiful·Bring!·토스를 참고해 D~F를 다시 만들고 E안에 색 2종을 더 입혀 고름 · YJ
+- 2026-12-31 · 카드에는 브랜드명을 가린 AI 답변 문장만, 브랜드명은 서버(Worker)만 갖고 둘 다 고른 뒤 결과에서 공개 · 클로2
+- 2026-12-31 · 매칭 규칙: 둘 다 "담기" + 누구도 거부권을 안 쓴 후보만 장보기 메모로. 거부권은 한 사람당 1장 · 클로2(기획 정리본 그대로)
+- 2026-12-31 · D1 `ai-jangbogi`(바인딩 DB) 연결. 원격 마이그레이션 대신 Worker가 첫 요청 때 CREATE TABLE IF NOT EXISTS로 테이블 생성. 미리보기용 `previews: {}` 추가 · 클로 D1 생성·빌드 로그 (이슈 #1)
+- 2026-12-31 · 상황별 GenRank 질문 12개 확정(신혼: 세탁건조기·퀸 매트리스·호텔식 침구·식기세척기 / 이사: 포장이사 업체·직수형 정수기·로봇청소기·공기청정기 / 주간 장보기: 매운 라면·세탁세제·생수·화장지). 2026-12-27 주 실제 응답으로 카드 48장 생성 확인 · 클로2
+- 2026-12-31 · GenRank 데이터는 Worker 예약 실행(매시 15분)이 새 측정 주를 확인해 받아 가공한 카드만 D1에 저장(최근 4주). 저장소·빌드에는 원본도 가공본도 넣지 않음. 키는 GitHub 시크릿이 아니라 Cloudflare Worker 비밀 변수 `GENRANK_API_KEY`가 필요. 받은 키는 사이트 발급 키라 하루 100회 한도라서 빌드마다 부르는 방식은 버림 · 클로2
+- 2026-12-31 · Worker 비밀 변수는 GitHub Actions(`worker-secret.yml`)가 GitHub 시크릿 `GENRANK_API_KEY`를 `wrangler secret put`(운영)과 `wrangler preview secret put`(미리보기)로 옮긴다. 토큰은 YJ가 넣은 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`. 대시보드에서 손으로 넣을 필요 없음 · YJ
+- 2026-12-31 · 검색 노출: 상황별 주소 `/s/{상황}`, 품목 페이지 `/q/{질문}`(서버에서 그림), 초대 링크 `/p/{id}` 미리보기 문구(noindex), sitemap·robots, og.png 1200×630 · 클로2
