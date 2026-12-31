@@ -116,7 +116,7 @@ const masked = (reason) => esc(reason).replaceAll('○○', SCR);
 
 // ── 1. 내 문: 싫은 쪽지 떼기 ──────────────────────────
 let situations = null;
-const S = { deck: null, items: [], byId: {}, z: 0, pass: {}, x: null, trail: [], arm: false, pair: null, soloFirst: false, tries: 0 };
+const S = { deck: null, items: [], byId: {}, z: 0, pass: {}, x: null, arm: false, pair: null, soloFirst: false, tries: 0 };
 
 function setDeck(deck, pair = null) {
   const items = [];
@@ -125,10 +125,10 @@ function setDeck(deck, pair = null) {
   const d = store.get(draftKey) || {};
   const byId = Object.fromEntries(items.flatMap((i) => i.cards).map((c) => [c.id, c]));
   const known = (id) => byId[id] !== undefined;
-  Object.assign(S, { deck, items, byId, pair, draftKey, arm: false, z: clamp(d.z || 0, 0, items.length - 1), pass: Object.fromEntries(Object.keys(d.pass || {}).filter(known).map((id) => [id, 1])), x: known(d.x) ? d.x : null, trail: (d.trail || []).filter(known) });
+  Object.assign(S, { deck, items, byId, pair, draftKey, arm: false, z: clamp(d.z || 0, 0, items.length - 1), pass: Object.fromEntries(Object.keys(d.pass || {}).filter(known).map((id) => [id, 1])), x: known(d.x) ? d.x : null });
 }
-const save = () => store.set(S.draftKey, { z: S.z, pass: S.pass, x: S.x, trail: S.trail });
-const resetPicks = () => { store.del(S.draftKey); Object.assign(S, { z: 0, pass: {}, x: null, trail: [], arm: false }); };
+const save = () => store.set(S.draftKey, { z: S.z, pass: S.pass, x: S.x });
+const resetPicks = () => { store.del(S.draftKey); Object.assign(S, { z: 0, pass: {}, x: null, arm: false }); };
 const kept = (z) => (z === undefined ? S.items.flatMap((i) => i.cards) : S.items[z].cards).filter((c) => !S.pass[c.id] && S.x !== c.id);
 const overBy = (z) => kept(z).length - keepLimit(S.items[z].cards.length);
 const myPicks = () => Object.fromEntries(Object.values(S.byId).map((c) => [c.id, S.x === c.id ? 'veto' : S.pass[c.id] ? 'pass' : 'like']));
@@ -152,11 +152,11 @@ function pick() {
   app.innerHTML = `<section class="pick enamel ${sample ? 'has-sample' : ''}">${sampleNote(sample)}<div class="grip" aria-hidden="true"></div>
     <header class="head"><div class="toprow"><div id="where"></div><button class="token" id="token"></button></div><h1 id="t"></h1><p id="sub"></p></header>
     <div class="zones">${S.items.map((it, i) => `<div class="zone n${it.cards.length}" data-z="${i}">${i ? '<span class="seam"></span>' : ''}${it.cards.map((c) => `<div class="slot"><button class="ghost" data-g="${esc(c.id)}" hidden>다시 붙이기</button><button class="note k${c.v % 4}" data-c="${esc(c.id)}" style="--p:${PAPER[c.v % 4]};--r:${ROT[(c.v + i) % 4]}deg" aria-label="${esc(c.item)} 쪽지 ${c.v + 1}, 크게 읽기"><span class="paper"><span class="why">${masked(c.reason)}</span><small>AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</small></span>${mag(c.v + i)}</button></div>`).join('')}</div>`).join('')}</div>
-    <div class="bar"><button class="btn line sm" id="undo">다시 붙이기</button><button class="btn" id="next"></button></div>${src(week)}</section>`;
+    <div class="bar"><button class="btn line sm" id="up">위 칸</button><button class="btn" id="next"></button></div>${src(week)}</section>`;
   $$('.note').forEach(wireNote);
   wireToken($('#token'));
-  $('#undo').onclick = () => undo(S.trail.at(-1));
-  $$('.ghost').forEach((g) => { g.onclick = () => undo(g.dataset.g); });
+  $('#up').onclick = () => { S.arm = false; S.z--; save(); pan(); };
+  $$('.ghost').forEach((g) => { g.onclick = () => restick(g.dataset.g); });
   $('#next').onclick = next;
   pan(true);
   Object.keys(S.byId).forEach(paint);
@@ -165,7 +165,7 @@ function pick() {
 // 글이 쪽지에 들어갈 때까지 글씨를 줄인다. 그래도 넘치면 끝을 줄이고, 누르면 전부 보인다.
 function fit() {
   if (scene !== 'pick') return;
-  for (const p of $$('.why')) { let f = 1.4; p.classList.remove('cut'); do { p.style.setProperty('--f', f); f -= 0.07; } while (f > 0.78 && p.scrollHeight > p.clientHeight + 1); if (p.scrollHeight > p.clientHeight + 1) { const lh = parseFloat(getComputedStyle(p).lineHeight); p.style.setProperty('--lines', Math.max(2, Math.floor(p.clientHeight / lh))); p.classList.add('cut'); } }
+  for (const p of $$('.why')) { let f = 1.4; p.classList.remove('cut'); do { p.style.setProperty('--f', f); f -= 0.07; } while (f > 0.78 && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)); if (p.scrollHeight > p.clientHeight + 1) { const lh = parseFloat(getComputedStyle(p).lineHeight); p.style.setProperty('--lines', Math.max(2, Math.floor(p.clientHeight / lh))); p.classList.add('cut'); } }
 }
 addEventListener('resize', () => { clearTimeout(fit.t); fit.t = setTimeout(fit, 120); });
 
@@ -178,7 +178,8 @@ function pan(now) {
     ? `<div class="chips" role="group" aria-label="어떤 장보기인가요">${situations.map((x) => `<button data-s="${esc(x.id)}" aria-pressed="${x.id === s.id}">${esc(x.label)}</button>`).join('')}</div>`
     : `<span class="step">${esc(s.label)} ${S.z + 1}/${S.items.length}</span>`;
   $$('.chips button').forEach((b) => { b.onclick = () => { if (b.dataset.s === S.deck.situation.id) return; store.set('jb:s', b.dataset.s); history.replaceState(null, '', `/s/${b.dataset.s}`); openDoor(b.dataset.s); }; });
-  say();
+  say(); fit();
+  if (!now && !still()) $('.head').querySelectorAll('h1, p, #where').forEach((e) => e.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 640 }));
 }
 function say() {
   const it = S.items[S.z], n = it.cards.length, lim = keepLimit(n), over = overBy(S.z);
@@ -187,7 +188,7 @@ function say() {
   const nx = $('#next');
   nx.classList.toggle('hold', over > 0);
   nx.textContent = over > 0 ? `${over}장 더 떼어 주세요` : S.z < S.items.length - 1 ? `아래 칸, ${S.items[S.z + 1].name}` : '다 골랐어요';
-  $('#undo').disabled = !S.trail.length;
+  $('#up').hidden = S.z === 0;
   const tk = $('#token'), used = S.x !== null;
   tk.className = `token ${used ? 'used' : ''} ${S.arm ? 'arm' : ''}`;
   tk.innerHTML = used ? '거부권<br>씀' : '거부권<br>1장';
@@ -212,7 +213,7 @@ function changed(id) { paint(id); say(); save(); }
 // 종이는 공기를 받아 흔들리며 떨어지고, 자석은 바로 떨어진다. 놓을 때의 속도와 각도에서 이어진다.
 function tear(id, o = { x: 0, y: 0, r: 0, vx: 0, vy: 0 }) {
   if (S.pass[id]) return;
-  S.pass[id] = 1; if (S.x === id) S.x = null; S.trail.push(id); buzz();
+  S.pass[id] = 1; if (S.x === id) S.x = null; buzz();
   const n = $(`[data-c="${id}"]`), r = n.parentElement.getBoundingClientRect(), g = n.cloneNode(true);
   changed(id); n.style.transform = ''; n.classList.remove('held');
   if (still()) return;
@@ -230,11 +231,8 @@ function tear(id, o = { x: 0, y: 0, r: 0, vx: 0, vy: 0 }) {
   };
   requestAnimationFrame(f);
 }
-function undo(id) {
-  if (id === undefined) return;
-  S.trail = S.trail.filter((t) => t !== id);
+function restick(id) {
   delete S.pass[id];
-  if (S.byId[id].z !== S.z) { S.z = S.byId[id].z; pan(); }
   changed(id);
   const n = $(`[data-c="${id}"]`);
   if (!still()) n.animate([{ transform: 'translateY(60vh) rotate(24deg)' }, { transform: 'translateY(-8px) rotate(-2deg)', offset: 0.8 }, { transform: getComputedStyle(n).transform }], { duration: 460, easing: 'cubic-bezier(.23,1,.32,1)' });
@@ -255,7 +253,7 @@ function wireNote(n) {
   n.onclick = () => { if (n._dragged) return; if (S.arm) return veto(id); read(id); };
 }
 // 거부권: 자석을 끌어다 쪽지에 붙이거나, 자석을 누르고 쪽지를 누른다.
-function veto(id) { S.arm = false; const old = S.x; S.x = old === id ? null : id; if (S.pass[id]) { delete S.pass[id]; S.trail = S.trail.filter((t) => t !== id); } if (old !== null) paint(old); buzz(20); changed(id); }
+function veto(id) { S.arm = false; const old = S.x; S.x = old === id ? null : id; delete S.pass[id]; if (old !== null) paint(old); buzz(20); changed(id); }
 function wireToken(tk) {
   let sp;
   const under = (p) => { tk.style.pointerEvents = 'none'; const n = document.elementFromPoint(p.x, p.y)?.closest?.('.note'); tk.style.pointerEvents = ''; return n; };
@@ -413,10 +411,10 @@ function inside(v, first) {
   const whoA = v.names.a, whoB = v.names.b;
   const one = [...r.onlyA.map((c) => ({ ...c, who: `${plain(whoA) ? whoA : `${whoA}님`}만 남김` })), ...r.onlyB.map((c) => ({ ...c, who: `${plain(whoB) ? whoB : `${whoB}님`}만 남김` })), ...r.vetoed.map((c) => ({ ...c, who: c.by === 'both' ? '둘 다 거부권' : `${subj(c.by === 'a' ? whoA : whoB)} 거부권` }))];
   app.innerHTML = `<section class="inside"><div class="lamp" aria-hidden="true"></div><div class="w">${sampleNote(v.sample)}
-    <p class="kick">${esc(v.situation.label)} 장보기 메모</p>
+    <p class="kick">${esc(memoName(v))}</p>
     <h1>${m.length ? `둘 다 남긴 ${m.length}개` : '냉장고가 비었어요'}</h1><p class="lead" id="cnt" role="status"></p>
-    <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(c.brand)}</b><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</a><em class="by"></em></div></li>`).join('')}</ul>
-    ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장</summary><ul>${one.map((c) => `<li><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(c.item)}, ${esc(c.brand)}</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
+    <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(brandName(c))}</b><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</a><em class="by"></em></div></li>`).join('')}</ul>
+    ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장<i></i></summary><ul>${one.map((c) => `<li><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(c.item)}, ${esc(brandName(c))}</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
     <p class="more">${m.length ? '<button class="txtbtn" id="copy">메모를 글로 복사</button>' : ''}${looking ? '' : `<button class="txtbtn" id="again">${v.mode === 'solo' ? '진짜 상대와 해 보기' : '다른 장보기 고르기'}</button>`}</p>
     ${src(v.week)}</div>
     <div class="bar"><button class="btn line" id="re">${looking ? '우리도 해 보기' : '새로 고르기'}</button><button class="btn main" id="sh">${v.mode === 'pair' ? `${esc(to(v.you))} 결과 보내기` : '결과 보내기'}</button></div></section>`;
@@ -425,7 +423,7 @@ function inside(v, first) {
     $('#cnt').textContent = !m.length ? '한 명만 남긴 쪽지를 보고 이야기해 보세요.' : d === m.length ? '다 채웠어요. 장보기 끝!' : d ? `${d}개 채웠어요. ${m.length - d}개 남았어요.` : looking ? '아직 산 물건이 없어요.' : '마트에서 산 물건을 누르면 칸이 채워져요.';
     for (const b of $$('.it')) {
       const c = m.find((x) => x.id === b.dataset.w), by = v.checks[c.id];
-      b.setAttribute('aria-pressed', !!by); b.setAttribute('aria-label', `${c.item} ${c.brand}, ${by ? '샀어요' : '아직 안 샀어요'}`);
+      b.setAttribute('aria-pressed', !!by); b.setAttribute('aria-label', `${c.item} ${brandName(c)}, ${by ? '샀어요' : '아직 안 샀어요'}`);
       $('.by', b.parentElement).textContent = by && v.mode !== 'solo' ? `${subj(by === 'b' ? whoB : whoA)} 담음` : '';
     }
   };
@@ -455,7 +453,10 @@ function inside(v, first) {
     } catch {}
   }, 4000);
 }
-const memoText = (v) => `${v.situation.label} 장보기 메모, 둘 다 남긴 ${v.result.matched.length}개\n${v.result.matched.map((c) => `${v.checks[c.id] ? '[v]' : '[ ]'} ${c.item}: ${c.brand}`).join('\n')}`;
+const memoName = (v) => `${v.situation.label}${v.situation.label.endsWith('장보기') ? '' : ' 장보기'} 메모`;
+// GenRank 이름 끝의 구분용 괄호(예: "잘풀리는집 (화장지 브랜드)")는 화면에서 뺀다.
+const brandName = (c) => String(c.brand).replace(/\s*\([^)]*브랜드\)$/, '');
+const memoText = (v) => `${memoName(v)}, 둘 다 남긴 ${v.result.matched.length}개\n${v.result.matched.map((c) => `${v.checks[c.id] ? '[v]' : '[ ]'} ${c.item}: ${brandName(c)}`).join('\n')}`;
 
 // ── 둘이 고르기 ───────────────────────────────────────
 function nameSheet(join) {
