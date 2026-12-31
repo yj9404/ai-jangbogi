@@ -35,7 +35,7 @@ a{color:inherit;text-underline-offset:3px}
 .bubble{position:absolute;left:14px;right:14px;bottom:calc(var(--ch)*1.98 + 12px);max-width:760px;margin:auto;background:#fff;border:3px solid var(--ink);border-radius:24px;padding:14px 18px 12px;display:grid;z-index:2}
 .bubble>div{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .16s var(--out);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .bubble>div.on{opacity:1;visibility:visible}
-.bubble p{margin:0;font-weight:700;font-size:clamp(17px,4.9vw,25px);line-height:1.42;letter-spacing:-.01em}
+.bubble p{margin:0;font-weight:700;font-size:clamp(17px,5.3vw,27px);line-height:1.42;letter-spacing:-.01em}
 .bubble small{font-size:13.5px;font-weight:500;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
 .hide{display:inline-block;width:2.5em;height:1.05em;vertical-align:-.16em;border-radius:3px 3px 1px 1px;background:var(--bag);border:2px solid var(--ink);box-shadow:inset 0 .22em 0 var(--bag2);margin:0 1px}
 .tail{position:absolute;bottom:-21px;left:0;width:34px;height:24px;transition:transform .34s cubic-bezier(.34,1.35,.5,1)}
@@ -256,7 +256,7 @@ function memo(){S.scene='memo';const {both,one}=M.match(S.mine);both.forEach(c=>
 addEventListener('resize',()=>S.scene==='pick'&&draw());
 document.addEventListener('keydown',e=>{if(S.scene!=='pick'||e.target.closest('a'))return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){S.on=(S.on+(e.key==='ArrowRight'?1:3))%4;draw()}});
 const seed={0:1,2:1,3:1,6:1,8:1,9:1,11:1,12:1,14:1},g=M.q.get('go');
-if(g){S.mine={...seed}}({invite,reveal,memo})[g]?.()??pick();
+if(g){S.mine={...seed}}if(g!=="memo2"&&g!=="pick2")(({invite,reveal,memo})[g]??pick)();
 if(g==='memo2'){S.mine={...seed};S.done={0:1,6:1};memo()}
 if(g==='pick2'){S.mine={0:1,4:1};S.round=1;pick()}
 document.fonts?.ready.then(()=>S.scene==='pick'&&draw());
