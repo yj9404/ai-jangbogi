@@ -37,8 +37,8 @@ a{color:inherit;text-underline-offset:3px}
 /* 펜꽂이 */
 .tray{position:relative;z-index:12;background:#fff;border-top:4px solid var(--navy);display:grid;grid-template-columns:auto auto 1fr;gap:8px;padding:0 14px max(14px,env(safe-area-inset-bottom));align-items:end}
 .pen{position:relative;width:74px;height:70px;font-weight:800;font-size:13px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;line-height:1.2}
-.pen svg{position:absolute;left:50%;bottom:20px;width:26px;height:84px;margin-left:-13px;transition:transform .32s cubic-bezier(.34,1.45,.5,1);transform:translateY(26px)}
-.pen[aria-pressed=true] svg{transform:translateY(0)}
+.pen svg{position:absolute;left:50%;bottom:20px;width:26px;height:84px;margin-left:-13px;transition:transform .32s cubic-bezier(.34,1.45,.5,1);transform:translateY(26px);clip-path:inset(0 0 24px)}
+.pen[aria-pressed=true] svg{transform:translateY(0);clip-path:none}
 .pen i{position:relative;font-style:normal;background:#fff;padding:2px 4px;width:100%;text-align:center}
 .pen[disabled]{opacity:.4}
 .btn{height:54px;padding:0 16px;background:var(--navy);color:#fff;font-weight:800;font-size:17px;border-radius:4px;transition:transform .14s var(--out)}
@@ -93,7 +93,7 @@ details ul{margin:0;padding:0;list-style:none}details li{display:grid;grid-templ
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);opacity:0;visibility:hidden;background:var(--navy);color:#fff;font-weight:700;padding:12px 18px;border-radius:4px;transition:transform .3s var(--out),opacity .2s,visibility .3s;z-index:60;width:max-content;max-width:88vw}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media (min-width:820px){.cells{grid-template:1fr/repeat(4,1fr)}.cell{padding:26px 24px}.cell:nth-child(n){padding-bottom:26px}.cell .pic{flex:0 1 300px}.cell .pic>svg{max-height:250px}.burst{width:112px;height:112px;font-size:18px}.burst b{font-size:33px}.band{padding:20px 32px}.band p{font-size:20px}.tray{padding:0 32px 18px;grid-template-columns:auto auto 1fr}.tray .btn{justify-self:end;min-width:240px}.cell.t2{background-image:none;background-color:#fff}.cell p{font-size:clamp(19px,1.7vw,25px)}.cell.long p{font-size:clamp(17px,1.5vw,22px)}.ft .btn,.ft.v .btn{max-width:380px;width:100%;margin:0 auto}}
-@media (max-height:680px){.band{padding:7px 14px}.band .h{font-size:34px}.band p{font-size:14px}.cell{padding:7px 10px}.burst{width:52px;height:52px;font-size:0;margin:-2px 0 0 -3px}.burst b{font-size:17px}.cell p{font-size:14.5px;line-height:1.3;margin-top:4px}.cell.long p{font-size:13px;line-height:1.28}.btn{height:48px}.pen{height:60px}.pen[aria-pressed=true] svg{transform:translateY(10px)}.pen svg{transform:translateY(30px)}.cell:nth-child(n+3){padding-bottom:22px}.ft.v{min-height:134px}}
+@media (max-height:680px){.band{padding:7px 14px}.band .h{font-size:34px}.band p{font-size:14px}.cell{padding:7px 10px}.burst{width:52px;height:52px;font-size:0;margin:-2px 0 0 -3px}.burst b{font-size:17px}.cell p{font-size:14.5px;line-height:1.3;margin-top:4px}.cell.long p{font-size:13px;line-height:1.28}.btn{height:48px}.pen{height:60px}.pen[aria-pressed=true] svg{transform:translateY(10px);clip-path:inset(0 0 8px)}.pen:not([aria-pressed=true]) svg{transform:translateY(30px);clip-path:inset(0 0 28px)}.cell:nth-child(n+3){padding-bottom:22px}.ft.v{min-height:134px}}
 @media (hover:none){.cell{cursor:pointer}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 </style></head>
@@ -133,10 +133,10 @@ const penAt=(x,y,r=0)=>{penEl.style.transform=`translate(${x}px,${y}px) rotate($
 function set(id,st){const h=$(`[data-c="${id}"] .hold-ink`);if(st)S.ink[id]=st;else delete S.ink[id];if(h){h.innerHTML=ink(st,S.x===id?'#140D70':'#FF3D86');h.parentElement.setAttribute('aria-pressed',!!st)}}
 // 펜이 획을 따라 실제로 움직이며 그린다
 let run=0;
-async function write(id,st){set(id,st);if(M.still)return;const cell=$(`[data-c="${id}"]`),ps=$$('.ink path',cell),me=++run,r=cell.getBoundingClientRect();ps.forEach(p=>{p.setAttribute('pathLength',1);p.style.strokeDasharray='1';p.style.strokeDashoffset='1.02'});penEl.classList.add('on');
- for(const p of ps){const L=p.getTotalLength(),ms=ps.length>1?150:400;await new Promise(res=>{const t0=performance.now();const f=t=>{const u=Math.min(1,(t-t0)/ms),e=u<.5?2*u*u:1-(2-2*u)**2/2;p.style.strokeDashoffset=String(1-e);const q=p.getPointAtLength(L*e);if(me===run)penAt(r.left+q.x/100*r.width,r.top+q.y/100*r.height,Math.sin(e*7)*7);u<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)})}
- if(me===run&&!matchMedia('(hover:hover)').matches)penEl.classList.remove('on')}
-function tapCell(id){M.buzz();if(S.ink[id]){const paths=$$(`[data-c="${id}"] .ink path`);if(S.x===id)S.x=null;tray();if(M.still)return set(id);delete S.ink[id];Promise.all(paths.map(p=>{p.setAttribute('pathLength',1);p.style.strokeDasharray='1';return p.animate([{strokeDashoffset:0},{strokeDashoffset:-1}],{duration:200,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'}).finished})).then(()=>{if(!S.ink[id])set(id)});return}
+async function write(id,st){set(id,st);if(M.still)return;const cell=$(`[data-c="${id}"]`),ps=$$('.ink path',cell),me=++run,r=cell.getBoundingClientRect(),col=S.x===id?'#140D70':'#FF3D86';ps.forEach(p=>p.setAttribute('d',''));penEl.classList.add('on');
+ for(let k=0;k<ps.length;k++){const a=st[k],seg=a.length-1,ms=ps.length>1?170:400;await new Promise(res=>{const t0=performance.now();const f=t=>{const u=M.clamp((t-t0)/ms,0,1),e=u<.5?2*u*u:1-(2-2*u)**2/2,x=e*seg,i=Math.min(seg-1,Math.floor(x)),w=x-i,q=[a[i][0]+(a[i+1][0]-a[i][0])*w,a[i][1]+(a[i+1][1]-a[i][1])*w];ps[k].setAttribute('d',u<1?dOf([...a.slice(0,i+1),q]):dOf(a));if(me===run){penEl.style.setProperty('--c',col);penAt(r.left+q[0]/100*r.width,r.top+q[1]/100*r.height,Math.sin(e*7)*7)}u<1?requestAnimationFrame(f):res()};requestAnimationFrame(f)})}
+ if(me===run){if(S.scene==='pick')tray();if(!matchMedia('(hover:hover)').matches)penEl.classList.remove('on')}}
+function tapCell(id){M.buzz();if(S.ink[id]){const svg=$(`[data-c="${id}"] .ink`);if(S.x===id)S.x=null;tray();if(M.still||!svg)return set(id);delete S.ink[id];svg.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.06)'}],{duration:160,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'}).finished.then(()=>{if(!S.ink[id])set(id)});return}
  if(S.tool==='x'){if(S.x!=null){M.toast('거부권은 한 장이에요. 친 표시를 누르면 거둘 수 있어요.');S.tool='o';tray();return}S.x=id;S.tool='o';write(id,cross(id));tray();return}
  write(id,ring(id+run))}
 function wire(sh){const live=$('.live',sh);let pts=null,path,r0,pid,x0,y0,far=false,last=0;
@@ -147,7 +147,8 @@ function wire(sh){const live=$('.live',sh);let pts=null,path,r0,pid,x0,y0,far=fa
  const up=e=>{if(e.pointerId!==pid)return;pid=null;if(e.pointerType!=='mouse')penEl.classList.remove('on');const p=path;path=null;if(!far){if(e.type==='pointerup'){const h=cells().find(c=>e.clientX>c.r.left&&e.clientX<c.r.right&&e.clientY>c.r.top&&e.clientY<c.r.bottom);if(h)tapCell(h.id)}return}
   // 선이 두른 상자가 칸의 가운데를 품거나 칸을 넉넉히 덮으면 그 칸을 고른 것으로 본다
   const xs=pts.map(q=>q[0]+r0.left),ys=pts.map(q=>q[1]+r0.top),b={l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)};
-  let hit=cells().filter(({r})=>{const w=Math.min(b.r,r.right)-Math.max(b.l,r.left),h=Math.min(b.b,r.bottom)-Math.max(b.t,r.top);return w>0&&h>0&&w*h/(r.width*r.height)>.3});
+  const on=cells().map(c=>{const {r}=c,w=Math.min(b.r,r.right)-Math.max(b.l,r.left),h=Math.min(b.b,r.bottom)-Math.max(b.t,r.top);return {...c,s:w>0&&h>0?w*h/(r.width*r.height):0}}).sort((p,q)=>q.s-p.s);
+  let hit=on.filter(c=>c.s>.3);if(!hit.length&&on[0].s>.05)hit=[on[0]];
   if(e.type==='pointercancel'||!hit.length){if(M.still)p.remove();else p.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'}).finished.then(()=>p.remove());if(e.type!=='pointercancel')M.toast('칸을 크게 두르거나, 칸을 한 번 누르세요.');return}
   p.remove();if(S.tool==='x'){if(S.x!=null)return;hit=hit.slice(0,1);S.x=hit[0].id;S.tool='o'}
   if(hit.length===1){const {id,r}=hit[0],k=Math.max(1,Math.floor(pts.length/70));set(id,[pts.filter((_,i)=>i%k===0||i===pts.length-1).map(q=>[(q[0]+r0.left-r.left)/r.width*100,(q[1]+r0.top-r.top)/r.height*100])])}else hit.forEach(h=>S.ink[h.id]||set(h.id,ring(h.id)));tray()};

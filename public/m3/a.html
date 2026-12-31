@@ -33,9 +33,9 @@ a{color:inherit;text-underline-offset:3px}
 .stage{flex:1;position:relative;min-height:0}
 .floor{position:absolute;left:0;right:0;bottom:-400px;height:calc(400px + var(--ch)*.62);background:repeating-linear-gradient(90deg,var(--floor) 0 72px,var(--floor2) 72px 144px);border-top:4px solid var(--ink)}
 .bubble{position:absolute;left:14px;right:14px;bottom:calc(var(--ch)*1.98 + 12px);max-width:760px;margin:auto;background:#fff;border:3px solid var(--ink);border-radius:24px;padding:14px 18px 12px;display:grid;z-index:2}
-.bubble>div{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .16s var(--out);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
-.bubble>div.on{opacity:1;visibility:visible}
-.bubble p{margin:0;font-weight:700;font-size:clamp(17px,5.3vw,27px);line-height:1.42;letter-spacing:-.01em}
+.bubble>div{position:absolute;inset:14px 18px auto;opacity:0;visibility:hidden;transition:opacity .16s var(--out);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.bubble>div.on{position:static;opacity:1;visibility:visible}
+.bubble p{margin:0;font-weight:700;font-size:clamp(17px,5vw,24px);line-height:1.42;letter-spacing:-.01em}
 .bubble small{font-size:13.5px;font-weight:500;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
 .hide{display:inline-block;width:2.5em;height:1.05em;vertical-align:-.16em;border-radius:3px 3px 1px 1px;background:var(--bag);border:2px solid var(--ink);box-shadow:inset 0 .22em 0 var(--bag2);margin:0 1px}
 .tail{position:absolute;bottom:-21px;left:0;width:34px;height:24px;transition:transform .34s cubic-bezier(.34,1.35,.5,1)}
