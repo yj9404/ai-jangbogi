@@ -3,14 +3,14 @@
 // 결과물도 GenRank 데이터를 가공한 것이라 저장소에 커밋하지 않는다(.gitignore).
 import path from 'node:path';
 import { ROOT, readJson, writeJson, log } from './lib/util.mjs';
-import { QUESTION_SLUGS } from '../src/situations.js';
+import { ITEMS } from '../src/items.js';
 import { buildDataset } from '../src/build.js';
 
 const DIR = path.join(ROOT, 'data-cache/genrank');
 const { week } = await readJson(path.join(DIR, 'latest.json'));
 const meta = await readJson(path.join(DIR, week, 'meta.json'), {});
 const results = {};
-for (const slug of QUESTION_SLUGS) {
+for (const { question: slug } of ITEMS) {
   const r = await readJson(path.join(DIR, week, 'results', `${slug}.json`), null);
   if (r) results[slug] = r;
 }

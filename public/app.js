@@ -114,14 +114,62 @@ const MAG = [
 const mag = (v) => `<svg class="mag" viewBox="0 0 40 40" aria-hidden="true">${MAG[v % 4]}</svg>`;
 const masked = (reason) => esc(reason).replaceAll('○○', SCR);
 
-// ── 1. 내 문: 싫은 쪽지 떼기 ──────────────────────────
-let situations = null;
+// ── 1. 오늘 살 품목 고르기 ────────────────────────────
+// ALL은 이번 주에 고를 수 있는 품목과 쪽지 전부. 첫 화면 HTML에 실려 온다.
+let ALL = null;
+const names = (items, max = 4) => `${items.slice(0, max).map((i) => i.item).join(', ')}${items.length > max ? ` 외 ${items.length - max}개` : ''}`;
+async function all() {
+  ALL ??= await api('/api/cards');
+  if (!ALL.items.length) { ALL = null; throw new Error('이번 주 측정에서 쓸 수 있는 쪽지가 없어요. 다음 주에 다시 와 주세요.'); }
+  return ALL;
+}
+async function choose(first) {
+  if (!ALL) loading();
+  try { await all(); } catch (e) { return failed(e, () => choose(first)); }
+  enter('choose');
+  const byKey = new Map(ALL.items.map((i) => [i.key, i])), known = (l) => (l || []).filter((k) => byKey.has(k));
+  let sel = known(first).slice(0, ALL.max);
+  if (!sel.length) sel = known(store.get('jb:items')).slice(0, ALL.max);
+  if (!sel.length) sel = [...(ALL.presets[0]?.items ?? [ALL.items[0].key])];
+  app.innerHTML = `<section class="pick enamel choose ${ALL.sample ? 'has-sample' : ''}">${sampleNote(ALL.sample)}
+    <header class="head"><h1>오늘 뭐 살까요?</h1><p>고른 품목마다 AI가 추천한 이유가 쪽지로 붙어요. 둘 다 남긴 쪽지만 장보기 메모에 올라가요.</p>
+      <div class="chips" role="group" aria-label="한 번에 담기">${ALL.presets.map((p) => `<button data-p="${esc(p.id)}">${esc(p.label)}</button>`).join('')}</div></header>
+    <div class="door-scroll" id="ds">${ALL.groups.map((g) => { const l = ALL.items.filter((i) => i.group === g.id); return l.length ? `<h2 id="g-${g.id}">${esc(g.label)}</h2><ul class="mags" aria-labelledby="g-${g.id}">${l.map((i) => `<li><button data-k="${esc(i.key)}">${icon(i.icon, 0)}<span>${esc(i.item)}</span></button></li>`).join('')}</ul>` : ''; }).join('')}${src(ALL.week)}</div>
+    <div class="list"><div class="memo"><b id="n"></b><p id="lst" role="status"></p><button id="clear">비우기</button></div><button class="btn" id="go"></button></div></section>`;
+  const paintSel = () => {
+    const l = ALL.items.filter((i) => sel.includes(i.key));
+    $$('.mags button').forEach((b) => b.setAttribute('aria-pressed', sel.includes(b.dataset.k)));
+    $$('.chips button').forEach((b) => { const p = ALL.presets.find((x) => x.id === b.dataset.p); b.setAttribute('aria-pressed', p.items.length === sel.length && p.items.every((k) => sel.includes(k))); });
+    $('#n').textContent = l.length ? `${l.length}개` : '';
+    $('#lst').textContent = l.length ? l.map((i) => i.item).join(', ') : '살 것을 눌러 적어 주세요';
+    $('#clear').hidden = !l.length;
+    const go = $('#go'); go.disabled = !l.length; go.textContent = l.length ? '이대로 쪽지 붙이기' : '품목을 골라 주세요';
+  };
+  $$('.mags button').forEach((b) => { b.onclick = () => {
+    const k = b.dataset.k;
+    if (sel.includes(k)) sel = sel.filter((x) => x !== k);
+    else if (sel.length >= ALL.max) { buzz(14); return toast(`한 번에 ${ALL.max}개까지 골라요. 하나를 빼고 담아 주세요.`); }
+    else sel.push(k);
+    buzz(); paintSel();
+    if (!still() && sel.includes(k)) $('svg', b).animate([{ transform: 'translateY(-14px) rotate(-7deg)' }, { transform: 'scale(1.08,.9)', offset: 0.55 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
+  }; });
+  $$('.chips button').forEach((b) => { b.onclick = () => { sel = [...ALL.presets.find((p) => p.id === b.dataset.p).items]; buzz(); paintSel(); $(`[data-k="${sel[0]}"]`).scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); }; });
+  $('#clear').onclick = () => { sel = []; paintSel(); };
+  $('#go').onclick = () => {
+    const keys = ALL.items.filter((i) => sel.includes(i.key)).map((i) => i.key);
+    history.pushState(null, '', `/?i=${keys.join()}`);
+    openDoor(keys);
+  };
+  paintSel();
+}
+
+// ── 2. 내 문: 싫은 쪽지 떼기 ──────────────────────────
 const S = { deck: null, items: [], byId: {}, z: 0, pass: {}, x: null, arm: false, pair: null, soloFirst: false, tries: 0 };
 
 function setDeck(deck, pair = null) {
   const items = [];
-  for (const c of deck.cards) { let it = items.find((i) => i.name === c.item); if (!it) items.push(it = { name: c.item, cards: [] }); it.cards.push({ ...c, v: it.cards.length, z: items.indexOf(it) }); }
-  const draftKey = pair ? `jb:draft:${pair.id}` : `jb:draft:${deck.situation.id}:${deck.week}`;
+  for (const c of deck.cards) { let it = items.find((i) => i.key === c.key); if (!it) items.push(it = { key: c.key, name: c.item, cards: [] }); it.cards.push({ ...c, v: it.cards.length, z: items.indexOf(it) }); }
+  const draftKey = pair ? `jb:draft:${pair.id}` : `jb:draft:${items.map((i) => i.key).join()}:${deck.week}`;
   const d = store.get(draftKey) || {};
   const byId = Object.fromEntries(items.flatMap((i) => i.cards).map((c) => [c.id, c]));
   const known = (id) => byId[id] !== undefined;
@@ -133,16 +181,14 @@ const kept = (z) => (z === undefined ? S.items.flatMap((i) => i.cards) : S.items
 const overBy = (z) => kept(z).length - keepLimit(S.items[z].cards.length);
 const myPicks = () => Object.fromEntries(Object.values(S.byId).map((c) => [c.id, S.x === c.id ? 'veto' : S.pass[c.id] ? 'pass' : 'like']));
 
-async function openDoor(sid) {
-  if (!S.deck || S.deck.situation.id !== sid || S.pair) {
-    loading();
-    try {
-      situations ??= (await api('/api/situations')).situations;
-      if (!situations.length) throw new Error('이번 주 측정에서 쓸 수 있는 후보가 없어요. 다음 주에 다시 와 주세요.');
-      if (!situations.some((s) => s.id === sid)) sid = situations[0].id;
-      setDeck(await api(`/api/cards?s=${encodeURIComponent(sid)}`));
-    } catch (e) { return failed(e, () => openDoor(sid)); }
-  }
+const deckKeys = () => S.items.map((i) => i.key).join();
+async function openDoor(keys) {
+  if (!ALL) loading();
+  try { await all(); } catch (e) { return failed(e, () => openDoor(keys)); }
+  const items = ALL.items.filter((i) => keys.includes(i.key)).slice(0, ALL.max);
+  if (!items.length) return choose();
+  store.set('jb:items', items.map((i) => i.key));
+  setDeck({ week: ALL.week, sample: ALL.sample, items, cards: ALL.cards.filter((c) => items.some((i) => i.key === c.key)) });
   pick();
 }
 
@@ -155,7 +201,7 @@ function pick() {
     <div class="bar"><button class="btn line sm" id="up">위 칸</button><button class="btn" id="next"></button></div>${src(week)}</section>`;
   $$('.note').forEach(wireNote);
   wireToken($('#token'));
-  $('#up').onclick = () => { S.arm = false; S.z--; save(); pan(); };
+  $('#up').onclick = () => { S.arm = false; if (S.z === 0) { history.replaceState(null, '', '/'); return choose(S.items.map((i) => i.key)); } S.z--; save(); pan(); };
   $$('.ghost').forEach((g) => { g.onclick = () => restick(g.dataset.g); });
   $('#next').onclick = next;
   pan(true);
@@ -173,11 +219,7 @@ function pan(now) {
   const zs = $$('.zone');
   zs.forEach((z, i) => { if (now) z.style.transition = 'none'; z.style.transform = `translateY(calc(${(i - S.z) * 135}% - ${i < S.z ? 200 : 0}px))`; z.inert = i !== S.z; z.style.visibility = Math.abs(i - S.z) < 2 ? 'visible' : 'hidden'; });
   if (now) requestAnimationFrame(() => requestAnimationFrame(() => zs.forEach((z) => { z.style.transition = ''; })));
-  const s = S.deck.situation;
-  $('#where').innerHTML = S.z === 0 && !S.pair && situations?.length > 1
-    ? `<div class="chips" role="group" aria-label="어떤 장보기인가요">${situations.map((x) => `<button data-s="${esc(x.id)}" aria-pressed="${x.id === s.id}">${esc(x.label)}</button>`).join('')}</div>`
-    : `<span class="step">${esc(s.label)} ${S.z + 1}/${S.items.length}</span>`;
-  $$('.chips button').forEach((b) => { b.onclick = () => { if (b.dataset.s === S.deck.situation.id) return; store.set('jb:s', b.dataset.s); history.replaceState(null, '', `/s/${b.dataset.s}`); openDoor(b.dataset.s); }; });
+  $('#where').innerHTML = `<span class="step">${S.items.length > 1 ? `${S.items.length}칸 중 ${S.z + 1}번째 칸` : ''}</span>`;
   say(); fit();
   if (!now && !still()) $('.head').querySelectorAll('h1, p, #where').forEach((e) => e.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 640 }));
 }
@@ -188,7 +230,7 @@ function say() {
   const nx = $('#next');
   nx.classList.toggle('hold', over > 0);
   nx.textContent = over > 0 ? `${over}장 더 떼어 주세요` : S.z < S.items.length - 1 ? `아래 칸, ${S.items[S.z + 1].name}` : '다 골랐어요';
-  $('#up').hidden = S.z === 0;
+  $('#up').hidden = S.z === 0 && !!S.pair; $('#up').textContent = S.z === 0 ? '품목 바꾸기' : '위 칸';
   const tk = $('#token'), used = S.x !== null;
   tk.className = `token ${used ? 'used' : ''} ${S.arm ? 'arm' : ''}`;
   tk.innerHTML = used ? '거부권<br>씀' : '거부권<br>1장';
@@ -305,7 +347,7 @@ function read(id) {
   $('#veto', el).onclick = () => close(() => veto(id));
 }
 
-// ── 2. 부엌: 두 사람의 문 ─────────────────────────────
+// ── 3. 부엌: 두 사람의 문 ─────────────────────────────
 const minis = (cols) => cols.slice(0, 9).map((v, i) => `<i class="mn" style="left:${8 + (i % 3) * 29}%;top:${15 + Math.floor(i / 3) * 17}%;background:${PAPER[v % 4]};transform:rotate(${((i * 7) % 5) - 2}deg)"></i>`).join('');
 const colors = (n) => Array.from({ length: n }, (_, i) => (i * 3 + 1) % 4);
 let ang = 0;
@@ -357,9 +399,9 @@ async function kitchen() {
 async function solo() {
   $('#col').innerHTML = ''; text('가상 상대도 쪽지를 떼는 중', '품목마다 두 장까지, 같은 규칙으로 골라요.');
   try {
-    const [r] = await Promise.all([api('/api/solo', { s: S.deck.situation.id, w: S.deck.week, picks: myPicks(), n: S.tries }), wait(900)]);
+    const [r] = await Promise.all([api('/api/solo', { i: deckKeys(), w: S.deck.week, picks: myPicks(), n: S.tries }), wait(900)]);
     store.del(S.draftKey); // 다음에 열면 첫 칸부터 새로 시작한다
-    const key = `jb:solo:${r.situation.id}:${r.week}:${S.tries}`;
+    const key = `jb:solo:${deckKeys()}:${r.week}:${S.tries}`;
     const view = { ...r, mode: 'solo', me: '나', you: '가상 상대', yours: r.result.likedB, checks: store.get(key) || {} };
     view.onCheck = async (id, on) => { if (on) view.checks[id] = 'a'; else delete view.checks[id]; store.set(key, view.checks); };
     if (scene === 'kitchen') ready(view);
@@ -405,14 +447,14 @@ async function stepIn(view) {
   inside(view, true);
 }
 
-// ── 3. 냉장고 안: 결과이자 장보기 메모 ────────────────
+// ── 4. 냉장고 안: 결과이자 장보기 메모 ────────────────
 function inside(v, first) {
   enter('inside');
   const r = v.result, m = r.matched, looking = v.mode === 'view';
   const whoA = v.names.a, whoB = v.names.b;
   const one = [...r.onlyA.map((c) => ({ ...c, who: `${plain(whoA) ? whoA : `${whoA}님`}만 남김` })), ...r.onlyB.map((c) => ({ ...c, who: `${plain(whoB) ? whoB : `${whoB}님`}만 남김` })), ...r.vetoed.map((c) => ({ ...c, who: c.by === 'both' ? '둘 다 거부권' : `${subj(c.by === 'a' ? whoA : whoB)} 거부권` }))];
   app.innerHTML = `<section class="inside"><div class="lamp" aria-hidden="true"></div><div class="w">${sampleNote(v.sample)}
-    <p class="kick">${esc(memoName(v))}</p>
+    <p class="kick">${v.mode === 'solo' ? '내' : '우리'} 장보기 메모</p>
     <h1>${m.length ? `둘 다 남긴 ${m.length}개` : '냉장고가 비었어요'}</h1><p class="lead" id="cnt" role="status"></p>
     <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(brandName(c))}</b><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</a><em class="by"></em></div></li>`).join('')}</ul>
     ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장<i></i></summary><ul>${one.map((c) => `<li><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(c.item)}, ${esc(brandName(c))}</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
@@ -437,9 +479,9 @@ function inside(v, first) {
     buzz(); paintAll(); busy++;
     try { await v.onCheck(id, on); } catch (e) { if (was) v.checks[id] = was; else delete v.checks[id]; paintAll(); toast(e.message); } finally { busy--; }
   };
-  const again = () => { S.tries++; if (S.pair || !S.deck) { S.deck = null; S.pair = null; history.pushState(null, '', '/'); return route(); } resetPicks(); pick(); };
-  $('#re').onclick = again;
-  if ($('#again')) $('#again').onclick = () => { S.soloFirst = false; again(); };
+  // 새로 고르기는 품목 화면부터, 진짜 상대와 해 보기는 같은 품목으로 첫 칸부터 다시 시작한다.
+  $('#re').onclick = () => { S.tries++; Object.assign(S, { deck: null, pair: null, soloFirst: false }); history.pushState(null, '', '/'); choose(looking ? null : v.items.map((i) => i.key)); };
+  if ($('#again')) $('#again').onclick = () => { S.tries++; S.soloFirst = false; resetPicks(); pick(); };
   $('#sh').onclick = () => share({ title: 'AI 장보기 매칭', text: memoText(v), url: v.mode === 'solo' ? location.origin : `${location.origin}/p/${v.id}` });
   if ($('#copy')) $('#copy').onclick = () => copy(`${memoText(v)}\n출처: GenRank.com (${v.week} 주 측정)`);
   if (first && !still()) $$('.rail').forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 60 + i * 45, fill: 'backwards' }));
@@ -454,10 +496,9 @@ function inside(v, first) {
     } catch {}
   }, 4000);
 }
-const memoName = (v) => `${v.situation.label}${v.situation.label.endsWith('장보기') ? '' : ' 장보기'} 메모`;
 // GenRank 이름 끝의 구분용 괄호(예: "잘풀리는집 (화장지 브랜드)")는 화면에서 뺀다.
 const brandName = (c) => String(c.brand).replace(/\s*\([^)]*브랜드\)$/, '');
-const memoText = (v) => `${memoName(v)}, 둘 다 남긴 ${v.result.matched.length}개\n${v.result.matched.map((c) => `${v.checks[c.id] ? '[v]' : '[ ]'} ${c.item}: ${brandName(c)}`).join('\n')}`;
+const memoText = (v) => `장보기 메모, 둘 다 남긴 ${v.result.matched.length}개\n${v.result.matched.map((c) => `${v.checks[c.id] ? '[v]' : '[ ]'} ${c.item}: ${brandName(c)}`).join('\n')}`;
 
 // ── 둘이 고르기 ───────────────────────────────────────
 function nameSheet(join) {
@@ -475,7 +516,7 @@ function nameSheet(join) {
         store.set(`jb:${join}`, { token: r.token, seat: r.seat });
         return close(() => pairPage(join));
       }
-      const r = await api('/api/pairs', { s: S.deck.situation.id, w: S.deck.week, name });
+      const r = await api('/api/pairs', { i: deckKeys(), w: S.deck.week, name });
       await api(`/api/pairs/${r.id}/picks`, { t: r.token, picks: myPicks() });
       store.set(`jb:${r.id}`, { token: r.token, seat: r.seat, kept: kept().map((c) => c.v) });
       store.del(S.draftKey);
@@ -513,7 +554,7 @@ async function pairPage(id) {
     poll: async () => (await api(path + q)).checks });
   if (!seat) return inside(view(v), false);
   if (!v.done[seat]) {
-    try { setDeck(await api(`/api/cards?s=${encodeURIComponent(v.situation.id)}&w=${encodeURIComponent(v.week)}`), { id, token: mine.token, you }); } catch (e) { return failed(e, () => pairPage(id)); }
+    try { setDeck(await api(`/api/cards?i=${encodeURIComponent(v.items.map((i) => i.key).join())}&w=${encodeURIComponent(v.week)}`), { id, token: mine.token, you }); } catch (e) { return failed(e, () => pairPage(id)); }
     return pick();
   }
   if (v.result && store.get(`jb:open:${id}`)) return inside(view(v), false);
@@ -524,7 +565,7 @@ function invited(v) {
   enter('kitchen');
   const a = v.names.a;
   app.replaceChildren(room({
-    t: `${plain(a) ? '상대가' : `${a}님이`} 같이 고르재요`, p: `${v.situation.items.join(', ')}. 이유만 보고 고르면 둘 다 남긴 것만 메모에 올라가요.`,
+    t: `${plain(a) ? '상대가' : `${a}님이`} 같이 고르재요`, p: `${names(v.items)}. 이유만 보고 고르면 둘 다 남긴 것만 메모에 올라가요.`,
     left: '나', right: plain(a) ? '상대' : a, r: colors(8), week: v.week, col: '<button class="btn main" id="join">내 문에서 고르기</button>',
   }));
   setDoor(0);
@@ -542,7 +583,7 @@ function waiting(v, view, { path, mine, you }) {
   });
   app.replaceChildren(el); setDoor(0);
   if (v.result) return ready(view(v));
-  const msg = `${v.situation.label} 같이 고르자. AI가 추천한 이유만 보고 싫은 쪽지를 떼면, 둘 다 남긴 것만 장보기 메모가 돼.`;
+  const msg = `${names(v.items)} 같이 고르자. AI가 추천한 이유만 보고 싫은 쪽지를 떼면, 둘 다 남긴 것만 장보기 메모가 돼.`;
   $('#share').onclick = () => share({ title: 'AI 장보기 매칭', text: msg, url: link });
   $('#copy').onclick = () => copy(link);
   let joined = v.joined;
@@ -584,16 +625,14 @@ function failed(err, retry) {
 function route() {
   const p = location.pathname, pair = p.match(/^\/p\/([a-z0-9]{10})\/?$/);
   if (pair) return pairPage(pair[1]);
-  const m = p.match(/^\/s\/([a-z]+)\/?$/);
-  if (new URLSearchParams(location.search).has('solo')) { S.soloFirst = true; history.replaceState(null, '', p); }
-  const sid = m ? m[1] : store.get('jb:s') || 'weekly';
-  if (m) store.set('jb:s', sid);
-  openDoor(sid);
+  const q = new URLSearchParams(location.search), list = (k) => (q.get(k) || '').split(',').filter(Boolean);
+  if (q.has('solo')) S.soloFirst = true;
+  if (list('i').length) return openDoor(list('i'));
+  // 품목 페이지에서 넘어오면 그 품목을 고르던 목록에 더한다. /s/{묶음}이면 그 묶음이 담긴 채로 연다.
+  const m = p.match(/^\/s\/([a-z]+)\/?$/), preset = m && ALL?.presets.find((x) => x.id === m[1])?.items;
+  choose(list('add').length ? [...list('add'), ...(store.get('jb:items') || [])] : preset);
 }
-try {
-  const boot = JSON.parse($('#boot').textContent);
-  if (boot) { situations = boot.situations; setDeck(boot.deck); }
-} catch {}
+try { ALL = JSON.parse($('#boot').textContent); } catch {}
 addEventListener('popstate', () => { S.deck = null; S.pair = null; route(); });
 route();
 }

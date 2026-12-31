@@ -41,7 +41,7 @@ export const keepLimit = (n) => (n >= 3 ? 2 : 1);
 // AI가 많이 추천한 후보를 조금 더 좋아하고, 씨앗 글자가 같으면 매번 같은 답을 낸다.
 export function virtualPicks(cards, seedText = '') {
   const out = {}, byItem = new Map();
-  for (const c of cards) byItem.set(c.item, [...(byItem.get(c.item) ?? []), c]);
+  for (const c of cards) byItem.set(c.key, [...(byItem.get(c.key) ?? []), c]);
   for (const group of byItem.values()) {
     const ranked = group
       .map((c) => ({ id: c.id, score: hash(`${seedText}:${c.id}`) / 0xffffffff + 0.6 * (c.aiTotal ? c.aiCount / c.aiTotal : 0.5) }))

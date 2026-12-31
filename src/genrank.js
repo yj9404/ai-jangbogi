@@ -9,7 +9,7 @@ export async function gr(key, path, params = {}) {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
     if (res.status === 429) {
       const body = await res.json().catch(() => ({}));
-      if (body.code === 'QUOTA_EXCEEDED') throw Object.assign(new Error('GenRank 쿼터 소진'), { code: 'QUOTA_EXCEEDED' });
+      if (body.code === 'QUOTA_EXCEEDED') throw Object.assign(new Error('GenRank 쿼터 소진'), { code: 'QUOTA_EXCEEDED', remaining: Number(res.headers.get('x-quota-remaining') ?? 0), retryAfter: Number(res.headers.get('retry-after') ?? 3600) });
       const wait = Math.min(Number(res.headers.get('retry-after') ?? 10), 30);
       await new Promise((r) => setTimeout(r, (wait + 1) * 1000));
       continue;

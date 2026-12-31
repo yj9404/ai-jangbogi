@@ -4,21 +4,35 @@
 import bundled from './generated/candidates.json';
 import { cleanPicks, match, virtualPicks } from './match.js';
 import { buildDataset } from './build.js';
-import { QUESTION_SLUGS } from './situations.js';
+import { BY_QUESTION, GROUPS, ITEM, ITEMS, MAX_ITEMS, PRESETS, spread } from './items.js';
 import { gr } from './genrank.js';
-import { withMeta, homeMeta, situationMeta, itemPage, sitemap } from './pages.js';
+import { withMeta, homeMeta, presetMeta, itemPage, sitemap } from './pages.js';
 
-const wrap = (data, source) => ({
-  data, source,
-  situations: new Map(data.situations.map((s) => [s.id, s])),
-  bySituation: new Map(data.situations.map((s) => [s.id, data.candidates.filter((c) => c.situation === s.id)])),
-});
+// 예전 모양(상황별 카드)으로 저장된 주도 읽는다. 질문 주소로 품목을 찾아 새 모양으로 바꾼다.
+function modern(d) {
+  if (!d.situations) return d;
+  const n = {}, candidates = [];
+  for (const { situation, item, icon, categoryKey, ...c } of d.candidates) {
+    const it = BY_QUESTION.get(c.questionSlug);
+    if (it) candidates.push({ ...c, key: it.key, id: `${it.key}-${(n[it.key] = (n[it.key] ?? 0) + 1)}` });
+  }
+  return { week: d.week, sample: d.sample, builtAt: d.builtAt, tried: Object.keys(n), candidates, skipped: d.skipped ?? [] };
+}
+// 카드가 두 장 이상 나온 품목만 고를 수 있다(한 장이면 고를 게 없다).
+const wrap = (raw, source) => {
+  const data = modern(raw), byKey = new Map();
+  for (const c of data.candidates) if (ITEM.has(c.key)) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
+  for (const [k, v] of byKey) if (v.length < 2) byKey.delete(k);
+  return { data, source, byKey, items: ITEMS.filter((i) => byKey.has(i.key)) };
+};
 const BUNDLED = wrap(bundled, 'bundle');
 const memo = { at: 0, latest: null, weeks: new Map() };
 
-async function getDataset(env, week) {
+// need(고른 품목)가 기억해 둔 데이터에 없으면 다시 읽는다. 주중에 품목이 보태지기 때문이다.
+async function getDataset(env, week, need) {
   if (!env.DB) return BUNDLED;
-  if (week && memo.weeks.has(week)) return memo.weeks.get(week);
+  const hit = week && memo.weeks.get(week);
+  if (hit && !String(need ?? '').split(',').some((k) => ITEM.has(k) && !hit.byKey.has(k))) return hit;
   if (!week && memo.latest && Date.now() - memo.at < 5 * 60e3) return memo.latest;
   try {
     await ensureSchema(env.DB);
@@ -37,12 +51,13 @@ async function getDataset(env, week) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     try {
       if (url.pathname.startsWith('/api/')) return await api(req, env, url);
       if (req.method === 'GET' || req.method === 'HEAD') {
         const page = await pages(req, env, url);
+        if (page && url.pathname === '/') ctx.waitUntil(topUp(env));
         if (page) return page;
       }
       return env.ASSETS.fetch(req);
@@ -75,13 +90,13 @@ async function pages(req, env, url) {
   };
   if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /p/\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (p === '/sitemap.xml') return new Response(sitemap(await getDataset(env), origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
-  if (p === '/') return withMeta(await app(bootFor(await getDataset(env), 'weekly')), { ...homeMeta(), url: `${origin}/`, image });
+  if (p === '/') return withMeta(await app(allCards(await getDataset(env))), { ...homeMeta(), url: `${origin}/`, image });
   let m = p.match(/^\/s\/([a-z]+)$/);
   if (m) {
     const ds = await getDataset(env);
-    const s = ds.situations.get(m[1]);
+    const s = presets(ds).find((x) => x.id === m[1]);
     if (!s) return null;
-    return withMeta(await app(bootFor(ds, s.id)), { ...situationMeta(s, ds.bySituation.get(s.id).length), url: `${origin}/s/${s.id}`, image });
+    return withMeta(await app(allCards(ds)), { ...presetMeta(s), url: `${origin}/s/${s.id}`, image });
   }
   m = p.match(/^\/q\/([^/]+)$/);
   if (m) {
@@ -99,12 +114,10 @@ async function pages(req, env, url) {
     try {
       if (env.DB) {
         await ensureSchema(env.DB);
-        const row = await env.DB.prepare('SELECT situation, a_name, b_token FROM pairs WHERE id = ?').bind(m[1]).first();
-        const s = row && (await getDataset(env)).situations.get(row.situation);
-        if (row && s) {
-          const who = row.a_name ? `${row.a_name.slice(0, 12)}님이` : '상대가';
-          title = `${who} ${s.label} 같이 고르자고 해요`;
-          desc = `${s.items.join(', ')}. AI가 추천한 이유만 보고 싫은 쪽지를 떼면, 둘 다 남긴 것만 장보기 메모가 돼요.`;
+        const row = await env.DB.prepare('SELECT situation, a_name FROM pairs WHERE id = ?').bind(m[1]).first();
+        if (row) {
+          title = `${row.a_name && row.a_name !== '나' ? `${row.a_name.slice(0, 12)}님이` : '상대가'} 장보기 같이 고르자고 해요`;
+          desc = `${chosen(await getDataset(env), row.situation).map((i) => i.item).join(', ')}. AI가 추천한 이유만 보고 싫은 쪽지를 떼면, 둘 다 남긴 것만 장보기 메모가 돼요.`;
         }
       }
     } catch (e) { console.error('pair meta', e); }
@@ -113,47 +126,85 @@ async function pages(req, env, url) {
   return null;
 }
 
-const listSituations = (ds) => ds.data.situations.map((s) => ({ ...s, count: ds.bySituation.get(s.id).length })).filter((s) => s.count);
-const deckOf = (ds, s) => ({ week: ds.data.week, sample: !!ds.data.sample, situation: s, cards: ds.bySituation.get(s.id).map(publicCard) });
-function bootFor(ds, id) {
-  const situations = listSituations(ds);
-  const s = situations.find((x) => x.id === id) ?? situations[0];
-  return s ? { situations, deck: deckOf(ds, ds.situations.get(s.id)) } : null;
+// 고른 품목은 'ramen,water'처럼 key를 쉼표로 이어 주고받는다(묶음 id도 된다). 순서는 늘 품목표 순서다.
+function chosen(ds, spec) {
+  const keys = new Set((PRESETS.find((p) => p.id === spec)?.items ?? String(spec ?? '').split(',')).map((k) => k.trim()));
+  return ds.items.filter((i) => keys.has(i.key)).slice(0, MAX_ITEMS);
 }
+function mustChoose(ds, spec) {
+  const items = chosen(ds, spec);
+  if (!items.length) throw new HttpError(400, 'no_items', '이번 주에 고를 수 있는 품목이 아니에요. 품목을 다시 골라 주세요.');
+  return items;
+}
+const presets = (ds) => PRESETS.map((p) => ({ ...p, items: p.items.filter((k) => ds.byKey.has(k)) })).filter((p) => p.items.length);
+const publicItem = ({ key, item, icon, group }) => ({ key, item, icon, group });
+const cardsOf = (ds, items) => items.flatMap((i) => ds.byKey.get(i.key));
+const deckOf = (ds, items) => ({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem), cards: cardsOf(ds, items).map(publicCard) });
+const allCards = (ds) => ({ ...deckOf(ds, ds.items), groups: GROUPS, presets: presets(ds), max: MAX_ITEMS });
 
-// 매시 15분 예약 실행. 이번 주(일요일 시작) 데이터가 있으면 GenRank를 부르지 않는다.
-// 없으면 /runs로 새 측정 주가 끝났는지 보고(6시간에 한 번까지), 끝났으면 질문 12개 결과를 한 번에 받는다.
+// 매시 15분 예약 실행. 이번 주(일요일 시작) 카드가 다 있으면 GenRank를 부르지 않는다.
+// 새 측정 주가 끝났으면 전 품목을 한 번에 받고, 이번 주에 아직 못 받은 품목이 있으면 그 품목만 받아 보탠다.
 async function refresh(env) {
   const key = env.GENRANK_API_KEY;
   if (!key || !env.DB) return { status: 'no_key' };
   const db = env.DB;
   await ensureSchema(db);
-  const latest = (await db.prepare('SELECT week FROM datasets ORDER BY week DESC LIMIT 1').first())?.week ?? null;
-  if (latest && latest >= lastSundayKST()) return { status: 'fresh', week: latest };
-  const lastCheck = Number((await db.prepare("SELECT v FROM meta WHERE k = 'last_check'").first())?.v ?? 0);
-  if (latest && Date.now() - lastCheck < 6 * 3600e3) return { status: 'throttled', week: latest };
-  await setMeta(db, 'last_check', String(Date.now()));
+  const row = await db.prepare('SELECT week, json FROM datasets ORDER BY week DESC LIMIT 1').first();
+  const cur = row ? modern(JSON.parse(row.json)) : null;
+  const thisWeek = !!cur && cur.week >= lastSundayKST();
+  const missing = spread(ITEMS.filter((i) => !thisWeek || !cur.tried.includes(i.key)));
+  if (!missing.length) return { status: 'fresh', week: cur.week };
+  const now = Date.now(), nextTry = Number((await db.prepare("SELECT v FROM meta WHERE k = 'next_try'").first())?.v ?? 0);
+  if (now < nextTry) return { status: 'throttled', week: cur?.week, missing: missing.length, nextTry: new Date(nextTry).toISOString() };
+  await setMeta(db, 'next_try', String(now + 6 * 3600e3));
   try {
-    const runs = await gr(key, '/runs', { scope: 'national', weeks: 2 });
-    const week = (runs.runs ?? []).filter((r) => r.status === 'completed').map((r) => r.week_start).sort().pop();
-    if (!week || (latest && week <= latest)) return { status: 'no_new', week: latest };
-    const res = await gr(key, '/questions/results', { slugs: QUESTION_SLUGS.join(',') });
+    let week = cur?.week;
+    if (!thisWeek) {
+      const runs = await gr(key, '/runs', { scope: 'national', weeks: 2 });
+      const done = (runs.runs ?? []).filter((r) => r.status === 'completed').map((r) => r.week_start).sort().pop();
+      if (!done || (week && done <= week)) return { status: 'no_new', week };
+      week = done;
+    }
+    // 한도가 모자라면 요청 전체가 거절되고 차감되지 않는다. 이번 주에 보태는 중이면 남은 만큼만 다시 받는다.
+    const ask = (list) => gr(key, '/questions/results', { slugs: list.map((i) => i.question).join(',') });
+    let asked = missing, res;
+    try { res = await ask(asked); } catch (e) {
+      if (e.code !== 'QUOTA_EXCEEDED' || !thisWeek || !(e.remaining > 0)) throw e;
+      asked = missing.slice(0, e.remaining);
+      res = await ask(asked);
+    }
     const results = {};
-    for (const r of res.results ?? []) results[r.question?.slug] = r;
-    const ds = buildDataset(results, { week: Object.values(results)[0]?.week_start ?? week });
-    if (ds.candidates.length < 8) throw new Error(`후보가 ${ds.candidates.length}장뿐이라 저장하지 않음 (${ds.skipped.join('; ')})`);
-    await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(ds.week, Date.now(), JSON.stringify(ds)).run();
+    for (const r of res.results ?? []) if (r.week_start === week) results[r.question?.slug] = r;
+    const add = buildDataset(results, { week });
+    if (!thisWeek && add.candidates.length < 8) throw new Error(`카드가 ${add.candidates.length}장뿐이라 저장하지 않음 (${add.skipped.join('; ')})`);
+    // 물어봤는데 결과가 없는 품목도 이번 주에는 다시 묻지 않는다.
+    const tried = asked.map((i) => i.key);
+    const ds = thisWeek
+      ? { ...cur, builtAt: add.builtAt, tried: [...cur.tried, ...tried], candidates: [...cur.candidates, ...add.candidates], skipped: [...cur.skipped, ...add.skipped] }
+      : { ...add, tried };
+    await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(week, now, JSON.stringify(ds)).run();
     await db.prepare('DELETE FROM datasets WHERE week NOT IN (SELECT week FROM datasets ORDER BY week DESC LIMIT 4)').run();
-    const summary = { status: "updated", week: ds.week, at: new Date().toISOString(), cards: ds.candidates.length, skipped: ds.skipped, missing: res.missing ?? [] };
+    const left = missing.length - asked.length;
+    if (left) await setMeta(db, 'next_try', String(nextMidnightKST()));
+    const summary = { status: 'updated', week, at: new Date().toISOString(), added: add.tried, cards: ds.candidates.length, left, skipped: add.skipped, missing: res.missing ?? [] };
     await setMeta(db, 'last_result', JSON.stringify(summary));
-    memo.at = 0; memo.latest = null;
+    memo.at = 0; memo.latest = null; memo.weeks.delete(week);
     return summary;
   } catch (e) {
+    if (e.code === 'QUOTA_EXCEEDED') await setMeta(db, 'next_try', String(now + Math.min(e.retryAfter || 3600, 86400) * 1000));
     const summary = { status: 'error', at: new Date().toISOString(), error: String(e.message).slice(0, 300), code: e.code };
     await setMeta(db, 'last_result', JSON.stringify(summary));
     return summary;
   }
 }
+// 이번 주에 못 받은 품목이 남아 있으면, 예약 실행을 기다리지 않고 첫 화면이 열릴 때 뒤에서 마저 받는다(한 시간에 한 번까지 확인).
+let topUpAt = 0;
+async function topUp(env) {
+  if (!env.GENRANK_API_KEY || Date.now() - topUpAt < 3600e3) return;
+  topUpAt = Date.now();
+  await refresh(env).catch((e) => console.error('topUp', e.message));
+}
+const nextMidnightKST = () => (Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 1) * 86400e3 - 9 * 3600e3 + 60e3;
 const setMeta = (db, k, v) => db.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)').bind(k, v).run();
 function lastSundayKST() {
   const d = new Date(Date.now() + 9 * 3600e3);
@@ -169,31 +220,27 @@ async function api(req, env, url) {
     const ds = await getDataset(env);
     let last = null;
     try { if (env.DB) last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'last_result'").first())?.v ?? 'null'); } catch {}
-    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
+    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
   }
 
   // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.
   if (m === 'POST' && parts[1] === 'refresh') return json(await refresh(env));
 
-  if (m === 'GET' && parts[1] === 'situations') {
-    const ds = await getDataset(env);
-    return json({ week: ds.data.week, sample: !!ds.data.sample, situations: listSituations(ds) }, 200, 60);
-  }
-
+  // i가 없으면 고를 수 있는 품목 전부를 준다(첫 화면이 HTML에 실어 보내는 것과 같다).
   if (m === 'GET' && parts[1] === 'cards') {
-    const ds = await getDataset(env, url.searchParams.get('w') || undefined);
-    const s = situation(ds, url.searchParams.get('s'));
-    return json(deckOf(ds, s), 200, 60);
+    const spec = url.searchParams.get('i');
+    const ds = await getDataset(env, url.searchParams.get('w') || undefined, spec);
+    return json(spec ? deckOf(ds, mustChoose(ds, spec)) : allCards(ds), 200, 60);
   }
 
   if (m === 'POST' && parts[1] === 'solo') {
     const body = await readBody(req);
-    const ds = await getDataset(env, body.w || undefined);
-    const s = situation(ds, body.s);
-    const cards = ds.bySituation.get(s.id);
+    const ds = await getDataset(env, body.w || undefined, body.i);
+    const items = mustChoose(ds, body.i);
+    const cards = cardsOf(ds, items);
     const mine = cleanPicks(body.picks, cards.map((c) => c.id));
-    const partner = virtualPicks(cards, `${s.id}:${Number(body.n) || 0}`);
-    return json({ week: ds.data.week, sample: !!ds.data.sample, situation: s, names: { a: '나', b: '가상 상대' }, result: reveal(match(cards, mine, partner)) });
+    const partner = virtualPicks(cards, `${items.map((i) => i.key)}:${Number(body.n) || 0}`);
+    return json({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem), names: { a: '나', b: '가상 상대' }, result: reveal(match(cards, mine, partner)) });
   }
 
   if (parts[1] === 'pairs') {
@@ -202,11 +249,11 @@ async function api(req, env, url) {
     await ensureSchema(db);
     if (m === 'POST' && parts.length === 2) {
       const body = await readBody(req);
-      const ds = await getDataset(env, body.w || undefined); // 고른 카드와 같은 주로 만든다
-      const s = situation(ds, body.s);
+      const ds = await getDataset(env, body.w || undefined, body.i); // 고른 카드와 같은 주로 만든다
+      const items = mustChoose(ds, body.i);
       const id = randomId(10), token = randomId(24);
       await db.prepare('INSERT INTO pairs (id, situation, week, created_at, a_token, a_name) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(id, s.id, ds.data.week, Date.now(), token, name(body.name, '나')).run();
+        .bind(id, items.map((i) => i.key).join(), ds.data.week, Date.now(), token, name(body.name, '나')).run();
       return json({ id, token, seat: 'a' }, 201);
     }
     const id = parts[2];
@@ -214,7 +261,7 @@ async function api(req, env, url) {
     const row = await db.prepare('SELECT * FROM pairs WHERE id = ?').bind(id).first();
     if (!row) throw new HttpError(404, 'not_found', '없는 링크예요. 링크를 다시 확인해 주세요.');
     const action = parts[3];
-    const ds = await getDataset(env, row.week);
+    const ds = await getDataset(env, row.week, row.situation);
 
     if (m === 'GET' && !action) return json(pairView(ds, row, seatOf(row, url.searchParams.get('t'))));
 
@@ -230,7 +277,7 @@ async function api(req, env, url) {
     if (!seat) throw new HttpError(403, 'forbidden', '이 링크에서 고를 수 있는 사람이 아니에요.');
 
     if (m === 'POST' && action === 'picks') {
-      const cards = ds.bySituation.get(row.situation) ?? [];
+      const cards = cardsOf(ds, chosen(ds, row.situation));
       const picks = cleanPicks(body.picks, cards.map((c) => c.id));
       if (!Object.keys(picks).length) throw new HttpError(400, 'empty', '고른 카드가 없어요.');
       await db.prepare(`UPDATE pairs SET ${seat}_picks = ? WHERE id = ?`).bind(JSON.stringify(picks), id).run();
@@ -251,6 +298,7 @@ async function api(req, env, url) {
 // migrations/0001_init.sql과 같은 내용이다.
 let schemaReady = null;
 function ensureSchema(db) {
+  // situation 칸에는 두 사람이 같이 고를 품목 목록을 넣는다(예: 'ramen,water').
   schemaReady ??= db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS pairs (
     id TEXT PRIMARY KEY, situation TEXT NOT NULL, week TEXT NOT NULL, created_at INTEGER NOT NULL,
@@ -265,32 +313,26 @@ function ensureSchema(db) {
 
 function pairView(ds, row, seat) {
   const a = parse(row.a_picks), b = parse(row.b_picks);
-  const s = ds.situations.get(row.situation);
   const view = {
-    id: row.id, week: ds.data.week, sample: !!ds.data.sample, situation: s, seat,
+    id: row.id, week: ds.data.week, sample: !!ds.data.sample, items: chosen(ds, row.situation).map(publicItem), seat,
     names: { a: row.a_name || '나', b: row.b_name || '상대' },
     joined: !!row.b_token, done: { a: !!a, b: !!b },
     checks: parse(row.checks) ?? {},
   };
-  if (a && b) view.result = reveal(match(ds.bySituation.get(row.situation) ?? [], a, b));
+  if (a && b) view.result = reveal(match(cardsOf(ds, chosen(ds, row.situation)), a, b));
   return view;
 }
 
 // 결과에서만 브랜드명과 GenRank 링크 재료를 연다.
-const revealCard = (c) => ({ ...publicCard(c), brand: c.brand, entitySlug: c.entitySlug, categoryKey: c.categoryKey });
+const revealCard = (c) => ({ ...publicCard(c), brand: c.brand, entitySlug: c.entitySlug, categoryKey: ITEM.get(c.key).category });
 function reveal(r) {
   return { matched: r.matched.map(revealCard), onlyA: r.onlyA.map(revealCard), onlyB: r.onlyB.map(revealCard), vetoed: r.vetoed.map((c) => ({ ...revealCard(c), by: c.by })), likedA: r.likedA, likedB: r.likedB };
 }
 function publicCard(c) {
-  return { id: c.id, item: c.item, icon: c.icon, reason: c.reason, ai: c.ai, aiCount: c.aiCount, aiTotal: c.aiTotal, questionSlug: c.questionSlug, questionText: c.questionText };
+  const i = ITEM.get(c.key);
+  return { id: c.id, key: c.key, item: i.item, icon: i.icon, reason: c.reason, ai: c.ai, aiCount: c.aiCount, aiTotal: c.aiTotal, questionSlug: c.questionSlug, questionText: c.questionText };
 }
 
-function situation(ds, id) {
-  const s = ds.situations.get(id);
-  if (!s) throw new HttpError(400, 'bad_situation', '상황을 다시 골라 주세요.');
-  if (!ds.bySituation.get(id)?.length) throw new HttpError(404, 'empty', '이번 주 측정에서는 이 상황의 후보가 없어요. 다른 상황을 골라 주세요.');
-  return s;
-}
 function seatOf(row, t) {
   if (!t) return null;
   if (t === row.a_token) return 'a';

@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;background:#888;display:flex;gap:8px;flex-wrap:wrap}iframe{border:0;background:#fff}pre{position:fixed;left:0;bottom:0;background:#fff;margin:0;font-size:12px;max-width:100%;white-space:pre-wrap}</style><body><script>
+const q=new URLSearchParams(location.search);const u=q.get('u')||'/';
+for(const s of (q.get('s')||'390x796').split(',')){const [w,h]=s.split('x');const f=document.createElement('iframe');f.width=w;f.height=h;f.src=u;document.body.append(f);
+if(q.has('e'))f.onload=()=>{const W=f.contentWindow;const p=document.createElement('pre');document.body.append(p);W.onerror=(m,s,l,c,e)=>{p.textContent+=m+' '+l+':'+c+' '+(e&&e.stack||'')+'\n'};W.addEventListener('unhandledrejection',e=>p.textContent+='rej '+(e.reason&&e.reason.stack)+'\n');const t=W.document.createElement('script');t.src='/app.js?'+Date.now();W.document.body.append(t)}}
+</script>
+<script src="/icons.js"></script><script>if(q.has('icons')){document.body.innerHTML='<div style="background:#E9F5F8;padding:20px;display:grid;grid-template-columns:repeat(8,110px);gap:14px;font:13px sans-serif;text-align:center">'+['쌀','김치','스틱커피','감자칩','요거트','즉석밥','아이스크림','그래놀라','견과','화장지','섬유유연제','주방세제','욕실세정제','샴푸','치약','선크림','바디워시','수분크림','생리대','기저귀','물티슈','강아지사료','고양이모래','키친타월'].map((k,i)=>'<div>'+icon(k,i)+k+'</div>').join('')+'</div>'}</script>
+<script>(async()=>{const J=(u,b)=>fetch(u,b?{method:'POST',body:JSON.stringify(b)}:{}).then(r=>r.json());
+const picks=(cards,keep)=>{const n={},o={};for(const c of cards){n[c.item]=(n[c.item]||0)+1;o[c.id]=keep.includes(n[c.item])?'like':'pass'}return o};
+const show=(id)=>{document.querySelectorAll('iframe').forEach(f=>f.src='/p/'+id);document.title=id};
+if(q.has('mk')){const s=q.get('mk')||'weekly';const d=await J('/api/cards?i='+s);const r=await J('/api/pairs',{i:s,name:'민지'});await J('/api/pairs/'+r.id+'/picks',{t:r.token,picks:picks(d.cards,[1,2])});
+const p=picks(d.cards,[2,3]);localStorage.setItem('jb:draft:'+r.id,JSON.stringify({z:3,pass:Object.fromEntries(Object.keys(p).filter(k=>p[k]==='pass').map(k=>[k,1])),x:null}));localStorage.setItem('T:'+r.id,r.token);show(r.id)}
+if(q.has('z')){const s=q.get('z');const d=await J('/api/cards?i='+s);const r=await J('/api/pairs',{i:s,name:'민지'});await J('/api/pairs/'+r.id+'/picks',{t:r.token,picks:picks(d.cards,[1,2])});const b=await J('/api/pairs/'+r.id+'/join',{name:'지훈'});await J('/api/pairs/'+r.id+'/picks',{t:b.token,picks:picks(d.cards,q.has('m')?[1,2]:[3,4])});show(r.id)}
+if(q.has('b')){const id=q.get('b');const v=await J('/api/pairs/'+id);const r=await J('/api/pairs/'+id+'/join',{name:'지훈'});localStorage.setItem('T:'+id,r.token);if(!q.has('jo')){const d=await J('/api/cards?i='+v.items.map(i=>i.key).join());await J('/api/pairs/'+id+'/picks',{t:r.token,picks:picks(d.cards,[1,3])})}document.title='joined'}
+if(q.has('ck')){const [id,c]=q.get('ck').split(',');document.title=JSON.stringify(await J('/api/pairs/'+id+'/check',{t:localStorage.getItem('T:'+id),cardId:c,checked:true}))}
+})()</script>

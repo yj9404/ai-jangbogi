@@ -26,7 +26,7 @@ test('가상 상대는 매번 같은 답을 낸다', () => {
 // 예전에는 주간 장보기에서 가상 상대가 한 장도 안 골라 늘 0개가 겹쳤다.
 test('가상 상대는 품목마다 정해진 수만큼 남기고, 남긴 자리가 한쪽에 몰리지 않는다', () => {
   for (const s of ['newlywed', 'moving', 'weekly']) {
-    const deck = Array.from({ length: 16 }, (_, i) => ({ id: `${s}-${i + 1}`, item: `품목${i >> 2}`, aiCount: 3, aiTotal: 6 }));
+    const deck = Array.from({ length: 16 }, (_, i) => ({ id: `${s}-${i + 1}`, key: `품목${i >> 2}`, aiCount: 3, aiTotal: 6 }));
     const seen = new Set();
     for (let n = 0; n < 30; n++) {
       const p = virtualPicks(deck, `${s}:${n}`);
@@ -38,7 +38,7 @@ test('가상 상대는 품목마다 정해진 수만큼 남기고, 남긴 자리
 });
 
 test('둘 다 품목마다 두 장씩 남기면 겹치는 게 거의 항상 있다', () => {
-  const deck = Array.from({ length: 16 }, (_, i) => ({ id: `weekly-${i + 1}`, item: `품목${i >> 2}`, aiCount: 1 + (i % 4), aiTotal: 6 }));
+  const deck = Array.from({ length: 16 }, (_, i) => ({ id: `weekly-${i + 1}`, key: `품목${i >> 2}`, aiCount: 1 + (i % 4), aiTotal: 6 }));
   let zero = 0;
   for (let n = 0; n < 200; n++) if (!match(deck, virtualPicks(deck, `a${n}`), virtualPicks(deck, `b${n}`)).matched.length) zero++;
   assert.ok(zero <= 2, `겹침 0이 ${zero}번`);

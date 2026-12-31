@@ -1,7 +1,9 @@
 // 검색·공유용 서버 화면.
-// - /, /s/{상황}: 화면은 그대로 public/index.html(앱)이고, 제목·설명·공유 썸네일 태그만 상황에 맞게 바꾼다.
+// - /, /s/{묶음}: 화면은 그대로 public/index.html(앱)이고, 제목·설명·공유 썸네일 태그만 묶음에 맞게 바꾼다.
 // - /q/{질문}: 품목별 페이지. 그 품목에 AI가 든 추천 이유(브랜드 가림)를 서버에서 바로 그려 보여 준다.
 // - /p/{페어}: 초대 링크. 메신저 미리보기에 "누가 무엇을 같이 고르자고 하는지"가 뜨게 하고, 검색에는 안 잡히게 한다.
+import { BY_QUESTION, ITEM, PRESETS } from './items.js';
+
 const GR = 'https://www.genrank.com/ko-kr';
 const grQ = (s) => `${GR}/q/${encodeURIComponent(s)}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,13 +19,14 @@ export function josa(word, withFinal, without) {
   const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false;
   return `${word}${has ? withFinal : without}`;
 }
-const DESC = 'AI 6종이 추천한 이유만 보고 브랜드는 가린 채 둘이 각자 고르면, 둘 다 남긴 것만 공유 장보기 메모가 됩니다. 신혼 살림, 이사 준비, 주간 장보기. 출처: GenRank.com';
+const DESC = 'AI 6종이 추천한 이유만 보고 브랜드는 가린 채 둘이 각자 고르면, 둘 다 남긴 것만 공유 장보기 메모가 됩니다. 라면, 생수, 화장지부터 가전과 이사 업체까지 오늘 살 것만 골라요. 출처: GenRank.com';
 
-// 상황별 첫 화면 문구
-export function situationMeta(s, count) {
+// 묶음(/s/{id}) 첫 화면 문구
+export function presetMeta(p) {
+  const names = p.items.map((k) => ITEM.get(k).item).join(', ');
   return {
-    title: `${s.label} 둘이 고르기 · ${SITE}`,
-    desc: `${josa(s.who, '과', '와')} ${josa(s.items.join(', '), '을', '를')} 고를 때. AI가 추천한 이유 ${count}개를 브랜드를 가린 채 각자 남기고 떼면, 둘 다 남긴 것만 장보기 메모가 됩니다. 출처: GenRank.com`,
+    title: `${p.label} 둘이 고르기 · ${SITE}`,
+    desc: `${josa(p.who, '과', '와')} ${josa(names, '을', '를')} 고를 때. AI가 추천한 이유를 브랜드를 가린 채 각자 남기고 떼면, 둘 다 남긴 것만 장보기 메모가 됩니다. 출처: GenRank.com`,
   };
 }
 export const homeMeta = () => ({ title: `${SITE} · 둘 다 남긴 것만 장바구니로`, desc: DESC });
@@ -54,23 +57,20 @@ export function withMeta(res, { title, desc, url, image, noindex }) {
 
 // 품목 페이지(/q/{질문 slug})
 export function itemPage(ds, slug, origin) {
-  for (const s of ds.data.situations) {
-    const i = (s.qs ?? []).indexOf(slug);
-    if (i < 0) continue;
-    const cards = ds.bySituation.get(s.id).filter((c) => c.questionSlug === slug);
-    if (!cards.length) return null;
-    const item = s.items[i];
-    const c0 = cards[0];
-    const week = ds.data.week;
-    const url = `${origin}/q/${encodeURIComponent(slug)}`;
-    const title = `${item} 고를 때 AI가 든 이유 ${cards.length}가지 · ${SITE}`;
-    const desc = `"${c0.reason}" 외 ${cards.length - 1}개. ${week} 주에 AI ${c0.aiTotal}종이 실제로 답한 내용에서 브랜드만 가렸어요. 둘이 각자 남기고 떼면 둘 다 남긴 것만 장보기 메모가 됩니다. 출처: GenRank.com`;
-    const others = s.items.map((it, j) => (j === i ? '' : `<a href="/q/${encodeURIComponent(s.qs[j])}">${esc(it)}</a>`)).filter(Boolean).join('');
-    const ld = {
-      '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, inLanguage: 'ko',
-      isBasedOn: grQ(slug), dateModified: week,
-    };
-    const html = `<!doctype html>
+  const it = BY_QUESTION.get(slug), cards = it && ds.byKey.get(it.key);
+  if (!cards) return null;
+  const item = it.item;
+  const c0 = cards[0];
+  const week = ds.data.week;
+  const url = `${origin}/q/${encodeURIComponent(slug)}`;
+  const title = `${item} 고를 때 AI가 든 이유 ${cards.length}가지 · ${SITE}`;
+  const desc = `"${c0.reason}" 외 ${cards.length - 1}개. ${week} 주에 AI ${c0.aiTotal}종이 실제로 답한 내용에서 브랜드만 가렸어요. 둘이 각자 남기고 떼면 둘 다 남긴 것만 장보기 메모가 됩니다. 출처: GenRank.com`;
+  const others = ds.items.filter((x) => x.group === it.group && x !== it).map((x) => `<a href="/q/${encodeURIComponent(x.question)}">${esc(x.item)}</a>`).join('');
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'WebPage', name: title, description: desc, url, inLanguage: 'ko',
+    isBasedOn: grQ(slug), dateModified: week,
+  };
+  const html = `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -98,23 +98,21 @@ export function itemPage(ds, slug, origin) {
     ${cards.map((c, k) => `<li style="--p:${PAPER[k % 4]};--r:${[-1.4, 1, 0.8, -1][k % 4]}deg"><p>${esc(c.reason)}</p><small>${esc(c.ai)}의 답. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천</small></li>`).join('\n    ')}
   </ol>
   <div class="go">
-    <a class="btn" href="/s/${esc(s.id)}">${esc(s.label)} 고르기 시작</a>
-    <a class="btn line" href="/s/${esc(s.id)}?solo=1">가상 상대와 혼자 해 보기</a>
+    <a class="btn" href="/?add=${it.key}">${esc(item)} 담고 고르기 시작</a>
+    <a class="btn line" href="/?i=${it.key}&amp;solo=1">가상 상대와 혼자 해 보기</a>
   </div>
   <p>AI에게 한 질문: “${esc(c0.questionText)}” <a href="${grQ(slug)}" target="_blank" rel="noopener">GenRank.com에서 답변 전체 보기</a></p>
-  ${others ? `<nav aria-label="${esc(s.label)}의 다른 품목">${others}</nav>` : ''}
+  ${others ? `<nav aria-label="다른 품목">${others}</nav>` : ''}
   <p class="src">출처: <a href="${grQ(slug)}" target="_blank" rel="noopener">GenRank.com</a>, ${esc(weekKo(week))}</p>
 </main>
 </body>
 </html>`;
-    return { html, title, desc, url };
-  }
-  return null;
+  return { html, title, desc, url };
 }
 
 export function sitemap(ds, origin) {
-  const urls = [`${origin}/`, ...ds.data.situations.map((s) => `${origin}/s/${s.id}`),
-    ...ds.data.situations.flatMap((s) => (s.qs ?? []).map((q) => `${origin}/q/${encodeURIComponent(q)}`))];
+  const urls = [`${origin}/`, ...PRESETS.filter((p) => p.items.some((k) => ds.byKey.has(k))).map((p) => `${origin}/s/${p.id}`),
+    ...ds.items.map((i) => `${origin}/q/${encodeURIComponent(i.question)}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${esc(u)}</loc><lastmod>${esc(ds.data.week)}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}

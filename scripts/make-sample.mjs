@@ -2,7 +2,7 @@
 // 브랜드는 모두 지어낸 이름이다. 실제 브랜드를 쓰면 GenRank의 측정 결과처럼 보일 수 있어서다.
 import path from 'node:path';
 import { ROOT, writeJson } from './lib/util.mjs';
-import { SITUATIONS } from '../src/situations.js';
+import { ITEMS } from '../src/items.js';
 
 let seed = 11;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -28,28 +28,29 @@ const BRANDS = {
   화장지: [['도톰', '두께가 있어 한 장으로 기름을 다 닦을 수 있어요.'], ['순결', '형광증백제를 안 써서 음식에 직접 닿아도 마음이 편합니다.'], ['알뜰한', '롤당 매수가 많아 자주 사지 않아도 됩니다.']],
 };
 
-for (const s of SITUATIONS) {
-  for (const it of s.items) {
-    const brands = BRANDS[it.item];
-    const ents = brands.map(([name], i) => ({ id: `e-${it.category}-${i}`, slug: `sample-${name}`, name }));
-    const responses = models.map(([model_id]) => {
-      const picked = ents.filter(() => rnd() < 0.7);
-      if (!picked.length) picked.push(ents[0]);
-      const lines = picked.map((e, r) => `${r + 1}. **${e.name}**: ${brands.find(([n]) => n === e.name)[1]}`);
-      return {
-        model_id, status: 'ok',
-        response_text: `${s.label}으로 ${it.item}를 고르신다면 아래를 많이 봅니다.\n\n${lines.join('\n')}\n\n예산과 공간을 먼저 정하면 고르기 쉬워요.`,
-        entities: picked.map((e, r) => ({ ...e, rank: r + 1, role: 'recommended' })),
-        citations: [],
-      };
-    });
-    await writeJson(path.join(ROOT, 'data-cache/genrank', week, 'results', `${it.question}.json`), {
-      question: { slug: it.question, text: `${it.item} 추천해 줘`, category_key: it.category },
-      week_start: week,
-      models: models.map(([model_id, name]) => ({ model_id, name })),
-      responses, entities: ents,
-    });
-  }
+// 위에 없는 품목은 이 네 가지를 돌려 쓴다.
+const COMMON = [['가나상회', '후기가 많고 다시 산다는 사람이 많다고 소개돼요.'], ['나루', '묶음으로 사면 하나 값이 낮아 쟁여 두기 좋습니다.'], ['다온', '순한 편이라 처음 써 보는 집에 자주 추천돼요.'], ['라온', '가까운 마트에서 쉽게 살 수 있어 급할 때 편합니다.']];
+
+for (const it of ITEMS) {
+  const brands = BRANDS[it.item] ?? COMMON;
+  const ents = brands.map(([name], i) => ({ id: `e-${it.key}-${i}`, slug: `sample-${name}`, name }));
+  const responses = models.map(([model_id]) => {
+    const picked = ents.filter(() => rnd() < 0.7);
+    if (!picked.length) picked.push(ents[0]);
+    const lines = picked.map((e, r) => `${r + 1}. **${e.name}**: ${brands.find(([n]) => n === e.name)[1]}`);
+    return {
+      model_id, status: 'ok',
+      response_text: `${it.item}를 고르신다면 아래를 많이 봅니다.\n\n${lines.join('\n')}\n\n예산을 먼저 정하면 고르기 쉬워요.`,
+      entities: picked.map((e, r) => ({ ...e, rank: r + 1, role: 'recommended' })),
+      citations: [],
+    };
+  });
+  await writeJson(path.join(ROOT, 'data-cache/genrank', week, 'results', `${it.question}.json`), {
+    question: { slug: it.question, text: `${it.item} 추천해 줘`, category_key: it.category },
+    week_start: week,
+    models: models.map(([model_id, name]) => ({ model_id, name })),
+    responses, entities: ents,
+  });
 }
 await writeJson(path.join(ROOT, 'data-cache/genrank', week, 'meta.json'), { week, complete: true, sample: true });
 await writeJson(path.join(ROOT, 'data-cache/genrank/latest.json'), { week });
