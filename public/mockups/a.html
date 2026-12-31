@@ -50,7 +50,8 @@ h1{font:700 28px/1.25 'IBM Plex Sans KR';margin:6px 0 4px;text-wrap:balance;lett
 .stage{position:relative;flex:1;min-height:330px;display:grid}
 .slip{grid-area:1/1;background:var(--paper);padding:20px 18px 18px;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 10px 24px rgba(60,40,10,.12);display:flex;flex-direction:column;gap:12px;touch-action:pan-y;user-select:none;position:relative;align-self:start}
 .slip::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;background:linear-gradient(-45deg,transparent 5px,var(--paper) 0) 0 0/10px 10px,linear-gradient(45deg,transparent 5px,var(--paper) 0) 0 0/10px 10px}
-.slip.next{transform:translateY(10px) scale(.97);opacity:.55;pointer-events:none}
+.slip.next{display:none}
+.slip{box-shadow:0 1px 0 rgba(0,0,0,.05),0 7px 0 -3px #F1ECE1,0 8px 0 -2px rgba(0,0,0,.05),0 14px 0 -6px #ECE6D9,0 15px 0 -5px rgba(0,0,0,.05),0 18px 28px rgba(60,40,10,.12)}
 .slip .k{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
 .slip .item{font-weight:700;font-size:15px}
 .slip .ai{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
@@ -107,7 +108,7 @@ details.more li{list-style:none;padding:4px 0}details.more ul{padding:0;margin:0
 <body>
 <main id="app"><aside class="side"><h2>둘이 고른 것만 끊어 주는 영수증</h2><p>시안 A. 각자 반쪽 영수증을 채우면, 두 반쪽이 맞닿은 줄만 도장이 찍혀 장보기 영수증이 됩니다.</p></aside><section id="scr"><p class="lead">불러오는 중이에요.</p></section></main>
 <script src="/icons.js"></script>
-<script src="core.js"></script>
+<script src="core.js?v=1798697956"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const scr = $('#scr');
