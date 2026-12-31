@@ -131,9 +131,9 @@ async function home() {
 }
 
 let idx = 0, hist = [];
-function pick() {
+async function pick() {
   idx = 0; hist = [];
-  paint(`<div class="top"><span>${name(who)}의 바구니 · ${MC.esc(S.situation.label)}</span><span id="pg" style="font-variant-numeric:tabular-nums">1 / ${S.cards.length}</span></div>
+  await paint(`<div class="top"><span>${name(who)}의 바구니 · ${MC.esc(S.situation.label)}</span><span id="pg" style="font-variant-numeric:tabular-nums">1 / ${S.cards.length}</span></div>
     <div class="deck" id="deck"></div>
     <div class="acts"><button class="btn btn-no" id="no">← 빼기</button><button class="btn btn-yes" id="yes">담기 →</button></div>
     <div class="bar"><button class="hold" id="veto"><span class="ring"></span>꾹 눌러 거부권</button><button class="undo" id="undo" style="visibility:hidden">되돌리기</button>

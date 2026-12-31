@@ -59,7 +59,7 @@
     swap(fn, type) {
       if (!document.startViewTransition || reduced) return fn();
       document.documentElement.dataset.vt = type || 'fwd';
-      return document.startViewTransition(fn).finished;
+      return document.startViewTransition(fn).updateCallbackDone;
     },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
 

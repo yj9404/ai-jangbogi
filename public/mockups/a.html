@@ -148,7 +148,7 @@ async function home() {
 
 // 2. 고르기 (보내는 사람·받은 사람 공용)
 let idx = 0, hist = [];
-function pick() {
+async function pick() {
   idx = 0; hist = [];
   paint(`<div class="top"><span><b style="color:var(--ink)">${name(who)}</b>의 반쪽 · ${MC.esc(S.situation.label)}</span><span class="perf" aria-label="진행">${S.cards.map(() => '<i></i>').join('')}</span></div>
     <div class="stage" id="stage"></div>
