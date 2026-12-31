@@ -95,7 +95,7 @@
 - **Cloudflare Workers + 정적 자산 + D1**(SQLite). 페어 생성·스와이프 제출·매칭 조회·메모 체크 API 몇 개만. 로그인 없이 추측 어려운 링크 ID로 구분.
 - 프론트: Astro 정적 생성(검색 노출 점수용 항목별 URL·og 메타) + 필요한 화면만 클라이언트 스크립트. 또는 Worker 하나에서 정적 자산 + API를 같이 서빙.
 - GenRank 데이터: 매주 GitHub Actions에서 받아 후보 JSON(브랜드명, 가린 이유 문장, 질문 slug, 측정 주)으로 가공해 빌드에 굽기. **브라우저·Worker 런타임에서 GenRank를 직접 부르지 않음** → 키 노출 0, 한도 걱정 0.
-- 배포: **Cloudflare Workers Builds(Git 연동)**. 클로가 Cloudflare 대시보드에서 이 저장소를 Worker에 연결해 둡니다(또는 연결 중). `main`에 push하면 Cloudflare가 저장소의 `wrangler.jsonc`로 빌드·배포합니다. 그래서 Cloudflare API 토큰을 GitHub 시크릿에 넣을 필요가 없습니다. 빌드 명령·환경 변수를 바꿔야 하면 이슈 #1로 클로에게 요청하세요. 지금은 자리표시용 `public/index.html`만 있습니다.
+- 배포: **Cloudflare Workers Builds(Git 연동)**. 클로가 Cloudflare 대시보드에서 이 저장소를 Worker `ai-jangbogi`에 연결해 뒀습니다(2026-12-31, 첫 빌드 성공). 현재 주소 https://ai-jangbogi.yjlee-k94.workers.dev . PR·다른 브랜치는 미리보기 URL(`*-ai-jangbogi.yjlee-k94.workers.dev`)로 빌드됩니다. `main`에 push하면 Cloudflare가 저장소의 `wrangler.jsonc`로 빌드·배포합니다. 그래서 Cloudflare API 토큰을 GitHub 시크릿에 넣을 필요가 없습니다. 빌드 명령·환경 변수를 바꾸거나 D1 데이터베이스를 새로 만들어야 하면 이슈 #1로 클로에게 요청하세요(클로가 대시보드에서 만들고 `database_id`를 알려 줍니다). 지금은 자리표시용 `public/index.html`만 있습니다.
 - GenRank 데이터를 Actions에서 굽는 방식이면, Actions가 데이터를 만든 뒤 커밋하지 말고 Workers Builds 빌드 단계에서 받게 하거나, 받는 방식을 이슈에서 클로와 정하세요(원본 응답은 저장소에 커밋 금지).
 - 도메인은 YJ가 정합니다. 정해지기 전에는 workers.dev 주소.
 - 더 단순한 방법이 있으면 이슈에 제안하고 YJ 확인 후 바꾸세요.
@@ -125,7 +125,7 @@
 
 1. GitHub: 새 계정도 `yj9404`라 초대는 필요 없습니다(YJ 확인).
 2. GenRank 키: **아직 미정, 나중에 YJ가 정합니다.** 송 계정 키를 이 저장소 Actions 시크릿 또는 Cloudflare Worker 변수 `GENRANK_API_KEY`로 넣게 됩니다. 그 전까지는 ai-dongne의 `make-sample` 방식처럼 **가짜 데이터로 화면·흐름을 먼저 개발**하세요.
-3. Cloudflare 배포 연결: 클로가 진행합니다(5번).
+3. Cloudflare 배포 연결: 클로가 연결 완료(5번).
 4. 제출 전 저장소 공개 전환(원본 응답·키가 커밋에 없는지 클로2가 먼저 확인)과 송의 참가 등록·제출: YJ·송이 합니다(YJ 확인).
 
 ## 9. 시작 순서 제안

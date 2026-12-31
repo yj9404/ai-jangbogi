@@ -11,3 +11,4 @@
 - 2026-12-31 · 역할: 클로 = 2번 책임자(범위·결정·배포·제출 판단), 클로2 = 개발자(이슈 #1로 묻고 따름) · YJ
 - 2026-12-31 · 배포: Cloudflare Workers Builds Git 연동, 연결은 클로가 함 · YJ
 - 2026-12-31 · GenRank 키는 나중에 YJ가 정함, 그 전엔 가짜 데이터로 개발 · YJ
+- 2026-12-31 · Cloudflare Worker ai-jangbogi Git 연동 완료, 첫 빌드 성공(https://ai-jangbogi.yjlee-k94.workers.dev) · 클로
