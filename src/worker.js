@@ -6,6 +6,7 @@ import { cleanPicks, match, virtualPicks } from './match.js';
 import { buildDataset } from './build.js';
 import { QUESTION_SLUGS } from './situations.js';
 import { gr } from './genrank.js';
+import { withMeta, homeMeta, situationMeta, itemPage, sitemap } from './pages.js';
 
 const wrap = (data, source) => ({
   data, source,
@@ -40,6 +41,10 @@ export default {
     const url = new URL(req.url);
     try {
       if (url.pathname.startsWith('/api/')) return await api(req, env, url);
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        const page = await pages(req, env, url);
+        if (page) return page;
+      }
       return env.ASSETS.fetch(req);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
@@ -51,6 +56,53 @@ export default {
     ctx.waitUntil(refresh(env).then((r) => console.log('refresh', JSON.stringify(r))).catch((e) => console.error('refresh', e.message)));
   },
 };
+
+// 검색·공유용 주소. 앱 화면은 public/index.html 그대로이고 머리 태그만 바꾼다(src/pages.js).
+async function pages(req, env, url) {
+  const origin = url.origin;
+  const image = `${origin}/og.png`;
+  const p = url.pathname.replace(/\/+$/, '') || '/';
+  const html = (body, maxAge = 300) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
+  const app = () => env.ASSETS.fetch(new Request(`${origin}/`, req));
+  if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /p/\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (p === '/sitemap.xml') return new Response(sitemap(await getDataset(env), origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  if (p === '/') return withMeta(await app(), { ...homeMeta(), url: `${origin}/`, image });
+  let m = p.match(/^\/s\/([a-z]+)$/);
+  if (m) {
+    const ds = await getDataset(env);
+    const s = ds.situations.get(m[1]);
+    if (!s) return null;
+    return withMeta(await app(), { ...situationMeta(s, ds.bySituation.get(s.id).length), url: `${origin}/s/${s.id}`, image });
+  }
+  m = p.match(/^\/q\/([^/]+)$/);
+  if (m) {
+    const ds = await getDataset(env);
+    let slug = m[1];
+    try { slug = decodeURIComponent(slug); } catch {}
+    const page = itemPage(ds, slug, origin);
+    if (!page) { const r = await app(); return new Response(r.body, { status: 404, headers: r.headers }); }
+    return withMeta(html(page.html), { title: page.title, desc: page.desc, url: page.url, image });
+  }
+  m = p.match(/^\/p\/([a-z0-9]{10})$/);
+  if (m) {
+    let title = '같이 고르자는 초대가 왔어요 · AI 장보기 매칭';
+    let desc = 'AI가 추천한 이유만 보고 브랜드는 가린 채 각자 고르면, 둘 다 담은 것만 장보기 메모가 됩니다.';
+    try {
+      if (env.DB) {
+        await ensureSchema(env.DB);
+        const row = await env.DB.prepare('SELECT situation, a_name, b_token FROM pairs WHERE id = ?').bind(m[1]).first();
+        const s = row && (await getDataset(env)).situations.get(row.situation);
+        if (row && s) {
+          const who = row.a_name ? `${row.a_name.slice(0, 12)}님이` : '상대가';
+          title = `${who} ${s.label} 같이 고르자고 해요`;
+          desc = `${s.items.join(', ')}. AI가 추천한 이유만 보고 각자 담거나 빼면, 둘 다 담은 것만 장보기 메모가 돼요.`;
+        }
+      }
+    } catch (e) { console.error('pair meta', e); }
+    return withMeta(await app(), { title, desc, url: `${origin}${p}`, image, noindex: true });
+  }
+  return null;
+}
 
 // 매시 15분 예약 실행. 이번 주(일요일 시작) 데이터가 있으면 GenRank를 부르지 않는다.
 // 없으면 /runs로 새 측정 주가 끝났는지 보고(6시간에 한 번까지), 끝났으면 질문 12개 결과를 한 번에 받는다.

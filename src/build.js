@@ -9,7 +9,7 @@ const PER_ITEM = 4; // 품목당 최대 카드 수
 export function buildDataset(results, { week, sample = false } = {}) {
   const out = { week, sample, builtAt: new Date().toISOString(), situations: [], candidates: [], skipped: [] };
   for (const s of SITUATIONS) {
-    const items = [], icons = [];
+    const items = [], icons = [], qs = [];
     let n = 0;
     for (const it of s.items) {
       const res = results[it.question];
@@ -54,9 +54,9 @@ export function buildDataset(results, { week, sample = false } = {}) {
           categoryKey: it.category,
         });
       }
-      items.push(it.item); icons.push(it.icon);
+      items.push(it.item); icons.push(it.icon); qs.push(res.question?.slug ?? it.question);
     }
-    out.situations.push({ id: s.id, label: s.label, who: s.who, items, icons });
+    out.situations.push({ id: s.id, label: s.label, who: s.who, items, icons, qs });
   }
   return out;
 }

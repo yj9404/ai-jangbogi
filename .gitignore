@@ -9,3 +9,6 @@ src/generated/
 .env.*
 .dev.vars
 *.log
+
+# 빌드 때 src/icons.js에서 만든다
+public/icons.js

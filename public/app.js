@@ -74,13 +74,13 @@ async function home() {
     <div class="grow"></div>
     <div class="stack">
       <div class="seg" role="group" aria-label="어떤 장보기인가요">${meta.situations.map((x) => `<button type="button" data-s="${esc(x.id)}" aria-pressed="${x.id === chosen}">${esc(x.label)}</button>`).join('')}</div>
-      <p class="items">${esc(s.items.join(' · '))}, 후보 ${s.count}장</p>
+      <p class="items">${s.items.map((it, i) => (s.qs?.[i] ? `<a href="/q/${encodeURIComponent(s.qs[i])}">${esc(it)}</a>` : esc(it))).join(' · ')}, 후보 ${s.count}장</p>
       <button class="btn btn-main" id="pair">${esc(s.label)} 둘이 고르기</button>
       <button class="btn btn-text" id="solo">혼자 해 보기 · 가상 상대와 맞춰 봐요</button>
     </div>
     ${srcLine(meta.week)}
   </section>`);
-  for (const b of $app.querySelectorAll('.seg button')) b.onclick = () => { chosen = b.dataset.s; store.set('jb:s', chosen); home(); };
+  for (const b of $app.querySelectorAll('.seg button')) b.onclick = () => { chosen = b.dataset.s; store.set('jb:s', chosen); history.replaceState(null, '', `/s/${chosen}`); home(); };
   document.getElementById('pair').onclick = () => nameSheet(s);
   document.getElementById('solo').onclick = () => solo(s.id);
 }
@@ -358,7 +358,11 @@ async function copy(t) {
 function route() {
   document.onkeydown = null;
   const m = location.pathname.match(/^\/p\/([a-z0-9]{10})\/?$/);
-  if (m) pairPage(m[1]); else home();
+  if (m) return pairPage(m[1]);
+  const s = location.pathname.match(/^\/s\/([a-z]+)\/?$/);
+  if (s) { chosen = s[1]; store.set('jb:s', chosen); }
+  if (s && new URLSearchParams(location.search).has('solo')) { history.replaceState(null, '', `/s/${chosen}`); return solo(chosen); }
+  home();
 }
 window.addEventListener('popstate', route);
 route();

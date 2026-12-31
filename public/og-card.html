@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+html,body{height:auto;overflow:hidden}
+.og{width:1200px;height:630px;display:grid;grid-template-columns:1fr 470px;gap:56px;padding:64px 72px 56px;align-items:center}
+.og .logo{font-size:30px}
+.og h1{font-size:92px;line-height:1.05;margin:26px 0 22px}
+.og .sub{font-size:27px;color:var(--soft);margin:0;line-height:1.45}
+.og .src{text-align:left;font-size:20px;margin-top:30px}
+.og .hero{gap:18px}
+.og .tile{border-radius:26px;padding:20px}
+.og .ico{height:110px}
+.og .tile .name b{font-size:31px}
+.og .tag,.og .name span{font-size:19px}
+.og .tag{padding:3px 10px;border-radius:8px}
+</style></head>
+<body><div class="og">
+  <div>
+    <span class="logo">AI 장보기 매칭</span>
+    <h1>둘 다 담은 것만<br>장바구니로</h1>
+    <p class="sub">AI 6종이 추천한 이유만 보고 브랜드는 가린 채<br>각자 담고 빼면, 겹친 것만 장보기 메모가 돼요.</p>
+    <p class="src">출처: GenRank.com · 매주 갱신</p>
+  </div>
+  <div class="hero" id="h"></div>
+</div>
+<script src="/icons.js"></script>
+<script>
+const t=[['세탁기','세탁건조기','<span class="tag">브랜드 ?</span>'],['매트리스','퀸 매트리스','<span>둘 다 담음</span>'],['침구','호텔식 침구','<span class="tag">브랜드 ?</span>'],['식기세척기','식기세척기','<span>한 명만</span>']];
+document.getElementById('h').innerHTML=t.map(([i,n,g])=>`<div class="tile">${icon(i)}<span class="name"><b>${n}</b>${g}</span></div>`).join('');
+</script></body></html>

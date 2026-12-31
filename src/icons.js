@@ -1,5 +1,5 @@
-// 품목별 그림(64×64). 선은 currentColor, 면은 --fill. 사진 대신 직접 그린 그림을 쓴다.
-window.ICONS = {
+// 품목별 그림(서버 페이지와 화면이 같이 쓴다. public/icons.js는 빌드 때 이 파일로 만든다)(64×64). 선은 currentColor, 면은 --fill. 사진 대신 직접 그린 그림을 쓴다.
+export const ICONS = {
   냉장고: '<rect x="18" y="5" width="28" height="54" rx="4" class="f"/><path d="M18 25h28"/><rect x="22" y="11" width="3" height="9" rx="1.5" class="k"/><rect x="22" y="30" width="3" height="13" rx="1.5" class="k"/>',
   세탁기: '<rect x="12" y="7" width="40" height="50" rx="5" class="f"/><path d="M12 18h40"/><circle cx="32" cy="37" r="13" class="w"/><circle cx="32" cy="37" r="7.5" class="f"/><circle cx="19" cy="12.5" r="1.6" class="k"/><circle cx="25" cy="12.5" r="1.6" class="k"/>',
   매트리스: '<rect x="10" y="18" width="17" height="9" rx="4" class="w"/><rect x="5" y="26" width="54" height="20" rx="6" class="f"/><path d="M5 36h54M19 26v20M33 26v20M47 26v20" class="t"/><path d="M10 46v5M54 46v5"/>',
@@ -17,7 +17,8 @@ window.ICONS = {
   생수: '<path d="M26 6h12v6l4 6v38a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3V18l4-6z" class="f"/><path d="M26 12h12"/><path d="M22 28h20M22 44h20" class="t"/><path d="M32 33c-3 4-3 6 0 7 3-1 3-3 0-7z" class="k"/>',
   _기본: '<path d="M14 22h36l-3 32H17z" class="f"/><path d="M24 22c0-8 16-8 16 0"/>',
 };
-window.icon = function (item, cls) {
-  const body = window.ICONS[item] || window.ICONS._기본;
-  return `<svg class="ico ${cls || ''}" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
-};
+
+export function icon(item, cls) {
+  const b = ICONS[item] || ICONS._기본;
+  return `<svg class="ico ${cls || ''}" viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`;
+}

@@ -128,3 +128,22 @@ details.more li a{color:#fff}
 .err p{margin:0}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:var(--ink);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 품목 페이지(/q/…, 서버에서 그림) */
+.items a{color:#fff;text-underline-offset:3px}
+.page .logo{text-decoration:none}
+.page-head{display:flex;flex-direction:column;gap:10px}
+.page-ico{width:72px;height:72px;background:var(--tile);border-radius:18px;display:grid;place-items:center;color:var(--ink);transform:rotate(-3deg)}
+.page-ico .ico{width:52px;height:52px}
+.kicker{margin:0;font-size:13px;color:var(--accent)}
+.page h1{font-size:34px}
+.reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.reasons .tile{padding:14px 14px 12px 48px}
+.reasons .no{position:absolute;left:14px;top:13px;width:24px;height:24px;border-radius:50%;background:var(--fill);font:16px/24px 'Do Hyeon',sans-serif;text-align:center}
+.reasons .why{margin:0;font-size:16px;line-height:1.5;color:var(--ink)}
+.reasons .from{margin:0;font-size:12px;color:var(--muted)}
+.ask{margin:0;font-size:13px;color:var(--soft)}
+.ask a{color:#fff}
+.others{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--soft)}
+.others span{width:100%}
+.others a{border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;color:#fff;text-decoration:none}
