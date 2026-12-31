@@ -5,10 +5,17 @@
   "type": "module",
   "description": "둘이 브랜드를 가린 AI 추천 후보를 각자 고르고, 둘 다 좋아한 것만 공유 장보기 메모로 남기는 서비스",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler dev",
     "sample": "node scripts/make-sample.mjs",
     "build:candidates": "node scripts/build-candidates.mjs",
     "test": "node --test scripts/test/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

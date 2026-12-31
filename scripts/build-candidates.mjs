@@ -15,6 +15,7 @@ const out = { week, sample: !!meta.sample, builtAt: new Date().toISOString(), si
 const skipped = [];
 for (const s of SITUATIONS) {
   const items = [];
+  let n = 0;
   for (const it of s.items) {
     const res = await readJson(path.join(DIR, week, 'results', `${it.question}.json`), null);
     if (!res) { skipped.push(`${it.question}: 결과 없음`); continue; }
@@ -39,9 +40,10 @@ for (const s of SITUATIONS) {
       .slice(0, PER_ITEM);
     if (!ranked.length) { skipped.push(`${it.question}: 이유 문장을 못 뽑음`); continue; }
     for (const b of ranked) {
+      n++;
       const best = b.reasons.sort((x, y) => x.rank - y.rank)[0];
       out.candidates.push({
-        id: `${s.id}:${b.e.slug}:${it.item}`,
+        id: `${s.id}-${n}`,
         situation: s.id, item: it.item,
         reason: best.text, ai: modelName(best.model, res.models),
         aiCount: b.ais.size, aiTotal: ok.length,
