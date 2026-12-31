@@ -85,7 +85,9 @@
     },
     async run(steps) {
       if (!MC.auto) return;
+      const stop = new URLSearchParams(location.search).get('stop');
       for (const [name, fn] of steps) {
+        if (stop && name === stop) return;
         try { await fn(); } catch (e) { MC.issues.push({ step: name, issues: [`오류 ${e.message}`] }); }
         await MC.sleep(reduced ? 150 : 1100);
         MC.check(name);
