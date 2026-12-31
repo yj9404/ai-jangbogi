@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>시안 점검</title>
+<style>body{margin:0;background:#222;color:#eee;font:12px/1.4 monospace}
+.wrap{display:flex;gap:16px;padding:12px;align-items:flex-start;flex-wrap:wrap}
+.f{display:flex;flex-direction:column;gap:4px}.box{overflow:hidden;background:#fff}
+iframe{border:0;transform-origin:0 0;display:block}
+pre{white-space:pre-wrap;margin:0;max-width:640px;color:#9f9}</style></head>
+<body><div class="wrap" id="w"></div><pre id="out"></pre>
+<script>
+// 시안 하나를 네 가지 크기 iframe에 띄워 자동 점검(?auto)을 돌리고 결과를 모은다.
+const q = new URLSearchParams(location.search); const c = q.get('c') || 'a'; const sc = +(q.get('s') || .42);
+const sizes = (q.get('sizes') || '390x844,360x640,720x900,1280x800').split(',').map((x) => x.split('x').map(Number));
+const w = document.getElementById('w'); const out = document.getElementById('out');
+for (const [vw, vh] of sizes) {
+  const f = document.createElement('div'); f.className = 'f';
+  f.innerHTML = `<span>${vw}×${vh}</span><div class="box" style="width:${vw * sc}px;height:${vh * sc}px"><iframe src="${c}.html?auto${q.has('still') ? '&still' : ''}" width="${vw}" height="${vh}" style="transform:scale(${sc})"></iframe></div>`;
+  w.append(f);
+}
+const tick = setInterval(() => {
+  const rs = [...document.querySelectorAll('iframe')].map((fr, i) => { try { const r = fr.contentDocument.getElementById('mc-report'); return r ? r.textContent : `${sizes[i].join('x')} 진행 중: ${fr.contentDocument.title}`; } catch (e) { return e.message; } });
+  out.textContent = rs.join('\n\n');
+  if (rs.every((r) => r.startsWith('점검'))) { clearInterval(tick); document.title = 'DONE'; }
+}, 1000);
+</script></body></html>
