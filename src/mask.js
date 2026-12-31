@@ -59,7 +59,11 @@ export function maskReason(text, names, others = [], { min = 12, max = 120, gene
   const mine = nameRe(ownAll);
   if (!mine) return null;
   const lower = new Set(ownAll.map((n) => n.toLowerCase()));
-  const otherAll = [...others, ...nameTokens(others, gen)].filter((o) => !lower.has(o.toLowerCase()));
+  // 다른 후보는 전체 이름과 첫 낱말(브랜드)만 가린다. 낱말을 다 가리면 '매운맛'·'건조' 같은 말까지 지워진다.
+  // 같은 브랜드의 다른 제품이면 라인 이름(트롬, 오브제컬렉션 등)도 다 가린다.
+  const myBrand = nameTokens(names, gen)[0]?.toLowerCase();
+  const otherAll = [...others, ...others.flatMap((o) => { const t = nameTokens([o], gen); return t[0]?.toLowerCase() === myBrand ? t : t.slice(0, 1); })]
+    .filter((o) => o && !lower.has(o.toLowerCase()));
   const other = nameRe(otherAll);
   const ss = sentences(text);
   const scored = [];
@@ -72,7 +76,10 @@ export function maskReason(text, names, others = [], { min = 12, max = 120, gene
     const mentionsOther = other ? other.test(s) : false;
     let masked = s.replace(mine, MASK);
     if (other) masked = masked.replace(other, MASK);
-    masked = masked.replace(CODE, MASK).replace(new RegExp(`${MASK}(?:[\\s·,/]*${MASK})+`, 'g'), MASK).replace(/\s+/g, ' ').trim();
+    masked = masked
+      .replace(new RegExp(`${MASK}\\s*\\([^)]{1,30}\\)`, 'g'), MASK) // ○○ (CROWN GOOSE) → ○○
+      .replace(new RegExp(`[^\\s(]{2,}\\s*\\(${MASK}\\)`, 'g'), MASK) // 프레떼(○○) → ○○
+      .replace(CODE, MASK).replace(new RegExp(`${MASK}(?:[\\s·,/]*${MASK})+`, 'g'), MASK).replace(/\s+/g, ' ').trim();
     // "○○ (이마트 PB) 특징: 설명", "~인 경우: ○○이 ~" 처럼 콜론이 있으면 뒤쪽 설명이 충분할 때 뒤만 쓴다.
     const colon = masked.lastIndexOf(':') >= 0 ? masked.lastIndexOf(':') : masked.lastIndexOf('：');
     if (colon >= 0) {

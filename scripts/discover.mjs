@@ -1,5 +1,5 @@
 // 키가 들어온 뒤 GenRank 응답 모양과 카드 품질을 확인한다(GitHub Actions에서 실행).
-// 4회차(가리기 보강 뒤 재확인): 실제로 쓸 질문 12개를 받아 Worker와 같은 buildDataset으로 카드를 만들어 보고 요약만 남긴다.
+// 5회차(겹치는 문장·괄호 표기 정리 뒤 재확인): 실제로 쓸 질문 12개를 받아 Worker와 같은 buildDataset으로 카드를 만들어 보고 요약만 남긴다.
 // 원본 응답 전문은 찍지 않는다. 결과는 ::notice 주석(단계당 10개 제한)으로도 남겨 체크런 주석에서 읽는다.
 import { GenRank } from './lib/genrank.mjs';
 import { requireEnv } from './lib/util.mjs';

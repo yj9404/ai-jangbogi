@@ -28,3 +28,15 @@ test('품목 낱말(세탁기·건조기)은 가리지 않는다', () => {
   const r = maskReason(t, [names[2]], names, { generic: gen });
   assert.ok(r && r.includes('세탁기') && r.includes('건조기') && !r.includes('삼성'), r);
 });
+
+test('괄호 속 다른 표기도 함께 가린다', () => {
+  const r = maskReason('프레떼(Frette): 예산을 넉넉히 잡고 유럽 호텔식의 클래식한 느낌을 원할 때 추천해요.', ['Frette'], []);
+  assert.ok(r && !r.includes('프레떼'), r);
+  const r2 = maskReason('크라운구스 (CROWN GOOSE)는 높은 필파워로 포근함을 줍니다.', ['크라운구스'], []);
+  assert.ok(r2 && !/CROWN/.test(r2), r2);
+});
+
+test('다른 후보는 브랜드 낱말만 가리고 일반 낱말은 둔다', () => {
+  const r = maskReason('신라면 더 레드는 기존 신라면보다 매운맛을 대폭 강화한 제품입니다.', ['신라면 더 레드'], ['불닭볶음면 매운맛']);
+  assert.ok(r && r.includes('매운맛'), r);
+});

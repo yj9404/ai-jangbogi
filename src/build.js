@@ -32,12 +32,18 @@ export function buildDataset(results, { week, sample = false } = {}) {
       }
       const ranked = [...by.values()]
         .filter((b) => b.reasons.length)
-        .sort((a, b) => b.ais.size - a.ais.size || avg(a.ranks) - avg(b.ranks))
-        .slice(0, PER_ITEM);
-      if (!ranked.length) { out.skipped.push(`${it.question}: 이유 문장을 못 뽑음`); continue; }
+        .sort((a, b) => b.ais.size - a.ais.size || avg(a.ranks) - avg(b.ranks));
+      // 같은 문장이 두 제품을 함께 추천하면 두 카드가 같은 글이 된다 → 이미 쓴 문장은 건너뛴다.
+      const used = new Set(), picked = [];
       for (const b of ranked) {
+        if (picked.length >= PER_ITEM) break;
+        const best = b.reasons.sort((x, y) => x.rank - y.rank || x.text.length - y.text.length).find((r) => !used.has(r.text));
+        if (!best) continue;
+        used.add(best.text); picked.push({ b, best });
+      }
+      if (!picked.length) { out.skipped.push(`${it.question}: 이유 문장을 못 뽑음`); continue; }
+      for (const { b, best } of picked) {
         n++;
-        const best = b.reasons.sort((x, y) => x.rank - y.rank || x.text.length - y.text.length)[0];
         out.candidates.push({
           id: `${s.id}-${n}`,
           situation: s.id, item: it.item, icon: it.icon,
