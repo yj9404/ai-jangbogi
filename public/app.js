@@ -117,7 +117,7 @@ const masked = (reason) => esc(reason).replaceAll('○○', SCR);
 // ── 1. 오늘 살 품목 고르기 ────────────────────────────
 // ALL은 이번 주에 고를 수 있는 품목과 쪽지 전부. 첫 화면 HTML에 실려 온다.
 let ALL = null;
-const names = (items, max = 4) => `${items.slice(0, max).map((i) => i.item).join(', ')}${items.length > max ? ` 외 ${items.length - max}개` : ''}`;
+const names = (items) => { const n = items.length > 5 ? 4 : 5; return `${items.slice(0, n).map((i) => i.item).join(', ')}${items.length > n ? ` 외 ${items.length - n}개` : ''}`; };
 async function all() {
   ALL ??= await api('/api/cards');
   if (!ALL.items.length) { ALL = null; throw new Error('이번 주 측정에서 쓸 수 있는 쪽지가 없어요. 다음 주에 다시 와 주세요.'); }
