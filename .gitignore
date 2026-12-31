@@ -2,6 +2,7 @@ node_modules/
 dist/
 .astro/
 .wrangler/
+# GenRank 원본 응답과 가공 결과는 커밋하지 않는다(약관: 재배포 금지).
 data-cache/
 src/generated/
 .env

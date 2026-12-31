@@ -1,0 +1,14 @@
+{
+  "name": "ai-jangbogi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "둘이 브랜드를 가린 AI 추천 후보를 각자 고르고, 둘 다 좋아한 것만 공유 장보기 메모로 남기는 서비스",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "sample": "node scripts/make-sample.mjs",
+    "build:candidates": "node scripts/build-candidates.mjs",
+    "test": "node --test scripts/test/*.test.mjs"
+  }
+}
