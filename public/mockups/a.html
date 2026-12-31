@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>시안 A · 반쪽 영수증</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E6E1D7;--paper:#FFFEFA;--ink:#191714;--sub:#6B655C;--rule:#CFC8BA;--stamp:#D23A1E;--hl:#F3EEE3;
+  --out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1);--drawer:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+.mono{font-family:'Nanum Gothic Coding',ui-monospace,monospace}
+#app{max-width:440px;margin:0 auto;min-height:100dvh;padding:max(14px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+@media (min-width:900px){#app{max-width:980px;display:grid;grid-template-columns:1fr 420px;align-items:start;gap:40px;padding-top:48px}#app>.side{display:block}}
+.side{display:none;position:sticky;top:48px}
+.side h2{font:700 40px/1.2 'IBM Plex Sans KR';margin:0 0 14px;text-wrap:balance}
+.side p{color:var(--sub);margin:0;max-width:420px}
+/* 영수증 종이: 위아래 톱니 */
+.paper{background:var(--paper);padding:22px 20px 26px;position:relative;filter:drop-shadow(0 1px 0 rgba(0,0,0,.06)) drop-shadow(0 8px 18px rgba(60,40,10,.10));
+  --z:8px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 51% repeat-x;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/calc(2*var(--z)) 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/calc(2*var(--z)) 51% repeat-x}
+.rule{border:0;border-top:1.5px dashed var(--rule);margin:14px 0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;color:var(--sub)}
+h1{font:700 28px/1.25 'IBM Plex Sans KR';margin:6px 0 4px;text-wrap:balance;letter-spacing:-.01em}
+.lead{margin:0;color:var(--sub);font-size:14.5px;text-wrap:pretty}
+.line{display:flex;align-items:baseline;gap:8px;width:100%;padding:11px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:6px;text-align:left;min-height:44px;transition:background-color .15s ease,color .15s ease}
+.line .dots{flex:1;border-bottom:2px dotted var(--rule);transform:translateY(-4px);min-width:16px}
+.line b{font-weight:600}
+.line .n{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.line[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.line[aria-pressed=true] .dots{border-color:#5a554d}.line[aria-pressed=true] .n{color:#cfc8ba}
+.btn{display:block;width:100%;border-radius:12px;padding:16px 12px;font-weight:600;font-size:16.5px;text-align:center;text-decoration:none;min-height:52px;transition:transform .16s var(--out),background-color .15s ease}
+.btn:active{transform:scale(.97)}
+.btn-ink{background:var(--ink);color:var(--paper)}
+.btn-line{border:1.5px solid var(--ink)}
+.btn-text{font-size:14px;color:var(--sub);padding:10px;min-height:44px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src{font-size:11.5px;color:var(--sub);text-align:center;margin:0}.src a{color:var(--sub)}
+.demo{font-size:12.5px;color:var(--sub);border:1.5px dashed var(--rule);border-radius:10px;padding:10px;text-align:center;min-height:44px;width:100%}
+/* 고르기 */
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--sub);min-height:40px}
+.perf{display:flex;gap:4px}.perf i{width:7px;height:7px;border-radius:50%;background:var(--rule);transition:background-color .2s ease,transform .2s var(--out)}
+.perf i.on{background:var(--ink)}.perf i.now{transform:scale(1.35);background:var(--stamp)}
+.stage{position:relative;flex:1;min-height:330px;display:grid}
+.slip{grid-area:1/1;background:var(--paper);padding:20px 18px 18px;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 10px 24px rgba(60,40,10,.12);display:flex;flex-direction:column;gap:12px;touch-action:pan-y;user-select:none;position:relative;align-self:start}
+.slip::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;background:linear-gradient(-45deg,transparent 5px,var(--paper) 0) 0 0/10px 10px,linear-gradient(45deg,transparent 5px,var(--paper) 0) 0 0/10px 10px}
+.slip.next{transform:translateY(10px) scale(.97);opacity:.55;pointer-events:none}
+.slip .k{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.slip .item{font-weight:700;font-size:15px}
+.slip .ai{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+.slip .why{font-size:19px;line-height:1.5;margin:0;font-weight:500;text-wrap:pretty}
+.mask{background:var(--ink);color:transparent;border-radius:3px;padding:0 .2em;letter-spacing:-.05em}
+.slip .from{font-size:12.5px;color:var(--sub);margin:0}
+.bars{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub)}
+.bars i{flex:1;height:22px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px);opacity:.8;border-radius:1px}
+.stampmark{position:absolute;right:16px;top:44px;border:3px solid var(--stamp);color:var(--stamp);font:700 18px/1 'IBM Plex Sans KR';padding:8px 10px;border-radius:8px;transform:rotate(-12deg);opacity:0;pointer-events:none;letter-spacing:.04em;mix-blend-mode:multiply}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.under{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.veto{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:8px 4px;min-height:44px}
+.veto .dot{width:22px;height:22px;border:2.5px solid var(--stamp);border-radius:50%;display:grid;place-items:center;color:var(--stamp);font-weight:700;font-size:12px}
+.veto[disabled]{opacity:.4}
+.tape{background:var(--paper);border-radius:4px 4px 0 0;padding:10px 14px 4px;font-size:13px;box-shadow:0 -1px 0 rgba(0,0,0,.04)}
+.tape .t{display:flex;justify-content:space-between;color:var(--sub);font-size:12px;margin-bottom:4px}
+.tape ol{list-style:none;margin:0;padding:0;max-height:96px;overflow:auto;display:flex;flex-direction:column-reverse}
+.tape li{display:grid;grid-template-rows:1fr;transition:grid-template-rows .26s var(--out)}
+.tape li>span{overflow:hidden;padding:2px 0;white-space:nowrap;text-overflow:ellipsis}
+.tape li.new{grid-template-rows:0fr}
+/* 초대·결과 */
+.cut{position:relative;border-top:2px dashed var(--ink);margin:18px -20px 0;padding-top:16px}
+.cut::before{content:"✂";position:absolute;left:14px;top:-13px;background:var(--paper);padding:0 6px;font-size:16px}
+.cut .stub{padding:0 20px}
+.link{display:block;background:var(--hl);border-radius:8px;padding:12px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:8px 0 12px}
+.wait{display:flex;align-items:center;gap:8px;font-size:14px}
+.wait i{width:9px;height:9px;border-radius:50%;background:var(--stamp);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.half{background:var(--hl);border-radius:8px;padding:10px;font-size:13px}
+.half b{display:block;font-size:15px}
+.res li{list-style:none;position:relative;padding:12px 0;border-bottom:1.5px dashed var(--rule);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start}
+.res{margin:0;padding:0}
+.res .it{font-size:12.5px;color:var(--sub);grid-column:1}
+.res .brand{font-weight:700;font-size:17px;grid-column:1;line-height:1.35}
+.res .lk{grid-column:1;font-size:12.5px;color:var(--sub);display:flex;gap:12px}
+.res .st{grid-column:2;grid-row:1/4;align-self:center;border:2.5px solid var(--stamp);color:var(--stamp);font-weight:700;font-size:13px;padding:5px 7px;border-radius:6px;transform:rotate(-10deg);mix-blend-mode:multiply;white-space:nowrap}
+.res .ck{grid-column:2;grid-row:1/4;align-self:center;width:30px;height:30px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center}
+.res li.done .brand,.res li.done .it{color:var(--sub)}
+.res li .strike{position:absolute;left:0;right:46px;top:50%;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .22s var(--out)}
+.res li.done .strike{transform:scaleX(1)}
+.res li.done .ck::after{content:"";width:12px;height:7px;border-left:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg) translate(1px,-1px)}
+.memo li{cursor:pointer;min-height:56px}
+details.more{font-size:13.5px;color:var(--sub);margin-top:10px}
+details.more summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+details.more li{list-style:none;padding:4px 0}details.more ul{padding:0;margin:0}
+.count{font-variant-numeric:tabular-nums}
+.big{font:700 30px/1.2 'IBM Plex Sans KR';margin:4px 0;text-wrap:balance}
+.paid{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-14deg);border:4px double var(--stamp);color:var(--stamp);font:700 28px/1 'IBM Plex Sans KR';padding:12px 16px;border-radius:10px;mix-blend-mode:multiply;pointer-events:none;white-space:nowrap}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s;animation-timing-function:var(--out)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main id="app"><aside class="side"><h2>둘이 고른 것만 끊어 주는 영수증</h2><p>시안 A. 각자 반쪽 영수증을 채우면, 두 반쪽이 맞닿은 줄만 도장이 찍혀 장보기 영수증이 됩니다.</p></aside><section id="scr"><p class="lead">불러오는 중이에요.</p></section></main>
+<script src="/icons.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const scr = $('#scr');
+const S = MC.state;
+let who = 'a'; // 지금 고르는 사람
+const name = (w) => MC.names[w];
+
+function paint(html, type) { return MC.swap(() => { scr.innerHTML = html; window.scrollTo(0, 0); }, type); }
+function printIn(root = scr) { // 영수증이 한 줄씩 인쇄되는 느낌: 위에서부터 짧게 차례로
+  if (MC.reduced) return;
+  [...root.querySelectorAll('[data-p]')].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: i * 45, easing: MC.ease.out, fill: 'backwards' }));
+}
+
+// 1. 첫 화면
+async function home() {
+  if (!S.situations.length) await MC.situations();
+  const sel = S.sid;
+  await paint(`<div class="paper">
+    <div class="head mono" data-p><span>AI 장보기 매칭</span><span>${MC.esc(S.week)} 주</span></div>
+    <h1 data-p>둘 다 담은 것만<br>영수증에 남아요</h1>
+    <p class="lead" data-p>AI가 추천한 이유만 보고 각자 담거나 빼요. 브랜드는 둘 다 고른 뒤 공개돼요.</p>
+    <hr class="rule" data-p>
+    <div class="mono" style="font-size:12px;color:var(--sub)" data-p>어떤 장보기예요?</div>
+    ${S.situations.map((s) => `<button class="line" data-p data-s="${s.id}" aria-pressed="${s.id === sel}"><b>${MC.esc(s.label)}</b><span class="dots"></span><span class="n mono">${s.items.length}품목</span></button>`).join('')}
+    <p class="mono" style="font-size:12.5px;color:var(--sub);margin:6px 0 0" data-p id="items">${MC.esc(S.situations.find((s) => s.id === sel).items.join(' · '))}</p>
+    <hr class="rule">
+    <button class="btn btn-ink" id="go" data-p>둘이 고르기 시작</button>
+    <button class="btn btn-text" data-p>혼자 해 보기 · 가상 상대와 맞춰 봐요</button>
+  </div><p class="src" style="margin-top:12px">${MC.src()}</p>`);
+  printIn();
+  scr.querySelectorAll('.line').forEach((b) => b.onclick = () => {
+    S.sid = b.dataset.s; MC.buzz(6);
+    scr.querySelectorAll('.line').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $('#items').textContent = S.situations.find((s) => s.id === S.sid).items.join(' · ');
+  });
+  $('#go').onclick = async () => { await MC.load(S.sid); who = 'a'; pick(); };
+}
+
+// 2. 고르기 (보내는 사람·받은 사람 공용)
+let idx = 0, hist = [];
+function pick() {
+  idx = 0; hist = [];
+  paint(`<div class="top"><span><b style="color:var(--ink)">${name(who)}</b>의 반쪽 · ${MC.esc(S.situation.label)}</span><span class="perf" aria-label="진행">${S.cards.map(() => '<i></i>').join('')}</span></div>
+    <div class="stage" id="stage"></div>
+    <div class="acts"><button class="btn btn-line" id="no">빼기</button><button class="btn btn-ink" id="yes">담기</button></div>
+    <div class="under"><button class="btn-text" id="undo" style="visibility:hidden">← 되돌리기</button><button class="veto" id="veto"><span class="dot">1</span>거부권 도장 · 상대가 담아도 빼요</button></div>
+    <div class="tape mono"><div class="t"><span>${name(who)}의 반쪽 영수증</span><span class="count" id="cnt">담은 것 0</span></div><ol id="tape"></ol></div>`);
+  drawCard();
+  $('#yes').onclick = () => decide('like');
+  $('#no').onclick = () => decide('pass');
+  $('#veto').onclick = () => decide('veto');
+  $('#undo').onclick = undo;
+}
+function cardHTML(c, next) {
+  return `<article class="slip ${next ? 'next' : ''}" ${next ? 'aria-hidden="true"' : ''}>
+    <div class="k mono"><span class="item">${MC.esc(c.item)}</span><span class="ai">AI ${c.aiCount}/${c.aiTotal} 추천</span></div>
+    <p class="why">${MC.masked(c.reason)}</p>
+    <p class="from">${MC.esc(c.ai)}의 답변에서 · <a href="${MC.grQ(c.questionSlug)}" target="_blank" rel="noopener">질문 보기</a></p>
+    <div class="bars"><span class="mono">브랜드</span><i></i><span>고른 뒤 공개</span></div>
+    <span class="stampmark">거부</span></article>`;
+}
+function drawCard(enter = true) {
+  const st = $('#stage'); const c = S.cards[idx]; const n = S.cards[idx + 1];
+  st.innerHTML = (n ? cardHTML(n, true) : '') + (c ? cardHTML(c) : '');
+  scr.querySelectorAll('.perf i').forEach((d, i) => { d.className = i < idx ? 'on' : i === idx ? 'now' : ''; });
+  const picks = S[who]; const vetoUsed = Object.values(picks).includes('veto');
+  $('#veto').disabled = vetoUsed; $('#veto .dot').textContent = vetoUsed ? '0' : '1';
+  $('#undo').style.visibility = hist.length ? 'visible' : 'hidden';
+  const top = st.querySelector('.slip:not(.next)');
+  if (top && enter && !MC.reduced) top.animate([{ transform: 'translateY(10px) scale(.97)', opacity: .55 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: MC.ease.out });
+  if (top) drag(top);
+}
+function drag(el) { // 옆으로 밀어도 고를 수 있게: 손가락을 바로 따라오고, 놓을 때 거리·속도로 판단
+  let x0, t0, dx = 0;
+  el.onpointerdown = (e) => { if (e.target.closest('a')) return; x0 = e.clientX; t0 = performance.now(); dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; };
+  el.onpointermove = (e) => { if (x0 == null) return; dx = e.clientX - x0; el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`; };
+  el.onpointerup = () => { if (x0 == null) return; const v = dx / (performance.now() - t0); x0 = null;
+    if (Math.abs(dx) > 90 || Math.abs(v) > .6) decide(dx > 0 ? 'like' : 'pass', dx);
+    else { el.style.transition = `transform .4s ${MC.ease.spring}`; el.style.transform = ''; } };
+}
+async function decide(v, from = 0) {
+  const c = S.cards[idx]; if (!c) return;
+  const el = $('#stage .slip:not(.next)');
+  S[who][c.id] = v; hist.push(c.id); MC.buzz(v === 'veto' ? [10, 40, 10] : 8);
+  if (v === 'veto') {
+    const sm = el.querySelector('.stampmark');
+    await sm.animate([{ opacity: 0, transform: 'rotate(-12deg) scale(1.8)' }, { opacity: 1, transform: 'rotate(-12deg) scale(1)' }], { duration: MC.dur(180), easing: MC.ease.out, fill: 'forwards' }).finished;
+    await MC.sleep(MC.dur(220));
+  }
+  const tape = $('#tape').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const kf = v === 'like'
+    ? [{ transform: el.style.transform || 'none' }, { transform: `translate(0, ${tape.top - r.top - 20}px) scale(.25)`, opacity: 0 }]
+    : [{ transform: el.style.transform || 'none' }, { transform: `translateX(${from > 0 ? 130 : -130}%) rotate(${from > 0 ? 10 : -10}deg)`, opacity: 0 }];
+  await el.animate(kf, { duration: MC.dur(v === 'like' ? 300 : 200), easing: v === 'like' ? MC.ease.inOut : MC.ease.out, fill: 'forwards' }).finished;
+  if (v === 'like') addTape(c);
+  idx++;
+  if (idx >= S.cards.length) return who === 'a' ? invite() : result();
+  drawCard();
+}
+function addTape(c) {
+  const n = Object.entries(S[who]).filter(([, x]) => x === 'like').length;
+  const li = document.createElement('li'); li.className = 'new'; li.dataset.id = c.id;
+  li.innerHTML = `<span>+ ${MC.esc(c.item)} #${n}</span>`;
+  $('#tape').prepend(li); requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove('new')));
+  $('#cnt').textContent = `담은 것 ${n}`;
+}
+function undo() {
+  const id = hist.pop(); if (!id) return;
+  const was = S[who][id]; delete S[who][id]; idx--;
+  if (was === 'like') { $(`#tape li[data-id="${id}"]`)?.remove(); $('#cnt').textContent = `담은 것 ${Object.values(S[who]).filter((x) => x === 'like').length}`; }
+  drawCard(false);
+  const top = $('#stage .slip:not(.next)');
+  if (top && !MC.reduced) top.animate([{ transform: 'translateX(-40%) rotate(-6deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: MC.ease.out });
+}
+
+// 3. 초대 (보내는 사람)
+async function invite() {
+  const liked = Object.values(S.a).filter((x) => x === 'like').length, veto = Object.values(S.a).includes('veto');
+  await paint(`<div class="paper">
+    <div class="head mono" data-p><span>${MC.esc(S.situation.label)}</span><span>${MC.esc(S.week)} 주</span></div>
+    <h1 data-p>${name('a')}의 반쪽은 다 채웠어요</h1>
+    <p class="lead" data-p>담은 것 ${liked}장${veto ? ', 거부권 1장' : ''}. 무엇을 담았는지는 ${name('b')}도 다 고른 뒤에 같이 공개돼요.</p>
+    <div class="cut" id="cut"><div class="stub">
+      <div class="mono" style="font-size:12px;color:var(--sub)">이 반쪽을 끊어서 보내세요</div>
+      <span class="link mono">ai-jangbogi.workers.dev/p/k3x9qa72mt</span>
+      <div class="row"><button class="btn btn-line" id="copy">링크 복사</button><button class="btn btn-ink" id="send">보내기</button></div>
+      <hr class="rule"><div class="wait"><i></i>${name('b')} 차례 · 아직 링크를 안 열었어요</div>
+    </div></div>
+  </div>
+  <button class="demo" id="toB" style="margin-top:12px">시안 이동: ${name('b')}이 받은 화면 보기 →</button>`);
+  printIn();
+  const tear = async () => { MC.buzz(12); if (!MC.reduced) await $('#cut').animate([{ transform: 'none' }, { transform: 'translateY(10px) rotate(1.5deg)' }, { transform: 'translateY(4px) rotate(.6deg)' }], { duration: 420, easing: MC.ease.out, fill: 'forwards' }).finished; };
+  $('#send').onclick = tear; $('#copy').onclick = tear;
+  $('#toB').onclick = landing;
+}
+
+// 4. 초대받은 사람의 첫 화면
+async function landing() {
+  await paint(`<div class="paper">
+    <div class="head mono" data-p><span>AI 장보기 매칭</span><span>${MC.esc(S.week)} 주</span></div>
+    <h1 data-p>${name('a')}님이 ${MC.esc(S.situation.label)} 영수증 반쪽을 보냈어요</h1>
+    <p class="lead" data-p>${name('a')}님은 다 골랐어요. 무엇을 담았는지는 둘 다 끝나면 같이 공개돼요.</p>
+    <hr class="rule" data-p>
+    ${S.situation.items.map((it) => `<div class="line" data-p style="cursor:default"><b>${MC.esc(it)}</b><span class="dots"></span><span class="n mono">${MC.perItem}장</span></div>`).join('')}
+    <hr class="rule">
+    <button class="btn btn-ink" id="go" data-p>내 반쪽 채우기</button>
+    <p class="lead" style="text-align:center;font-size:13px;margin-top:10px" data-p>가입이나 설치 없이 이 링크에서 바로 골라요.</p>
+  </div><p class="src" style="margin-top:12px">${MC.src()}</p>`);
+  printIn();
+  $('#go').onclick = () => { who = 'b'; pick(); };
+}
+
+// 5. 결과: 두 반쪽이 가운데서 맞물리고, 둘 다 담은 줄에 도장
+async function result() {
+  const m = MC.match();
+  const la = Object.values(S.a).filter((x) => x === 'like').length, lb = Object.values(S.b).filter((x) => x === 'like').length;
+  await paint(`<div class="pair" id="pair"><div class="half" id="ha"><b>${name('a')}</b><span class="count">${la}장 담음</span></div><div class="half" id="hb"><b>${name('b')}</b><span class="count">${lb}장 담음</span></div></div>
+  <div class="paper" id="rcpt">
+    <div class="head mono"><span>${MC.esc(S.situation.label)} · 둘이 맞춘 영수증</span><span>${MC.esc(S.week)} 주</span></div>
+    <p class="big">${m.both.length ? `둘 다 담은 <span class="count" id="n">0</span>개` : '이번엔 겹친 게 없어요'}</p>
+    <p class="lead">${m.both.length ? '도장 찍힌 줄만 장보기 메모로 넘어가요. 브랜드도 이제 공개돼요.' : '아래에서 한 명만 담은 후보를 펼쳐 보고 얘기해 보세요.'}</p>
+    <ul class="res">${m.both.map((c) => `<li><span class="it">${MC.esc(c.item)} · AI ${c.aiCount}/${c.aiTotal}</span><span class="brand">${MC.esc(c.brand)}</span><span class="lk"><a href="${MC.grE(c.entitySlug)}" target="_blank" rel="noopener">GenRank 제품</a><a href="${MC.grQ(c.questionSlug)}" target="_blank" rel="noopener">AI 답변</a></span><span class="st">둘 다</span></li>`).join('')}</ul>
+    <details class="more"><summary>한 명만 담았거나 거부권으로 뺀 ${m.onlyA.length + m.onlyB.length + m.vetoed.length}개</summary><ul>
+      ${m.onlyA.map((c) => `<li>${MC.esc(c.item)} · ${MC.esc(c.brand)} — ${name('a')}만</li>`).join('')}${m.onlyB.map((c) => `<li>${MC.esc(c.item)} · ${MC.esc(c.brand)} — ${name('b')}만</li>`).join('')}${m.vetoed.map((c) => `<li>${MC.esc(c.item)} · ${MC.esc(c.brand)} — ${name(c.by)} 거부권</li>`).join('')}</ul></details>
+    <hr class="rule">
+    <div class="row"><button class="btn btn-line" id="share">${name('a')}에게 보내기</button><button class="btn btn-ink" id="memo" ${m.both.length ? '' : 'disabled'}>장보기 메모로</button></div>
+  </div><p class="src" style="margin-top:12px">${MC.src()}</p>`, 'res');
+  if (!MC.reduced) {
+    $('#ha').animate([{ transform: 'translateX(-30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: MC.ease.drawer });
+    $('#hb').animate([{ transform: 'translateX(30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: MC.ease.drawer });
+    $('#rcpt').animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 520, delay: 260, easing: MC.ease.out, fill: 'backwards' });
+  }
+  const sts = scr.querySelectorAll('.st');
+  for (let i = 0; i < sts.length; i++) {
+    const brand = sts[i].parentElement.querySelector('.brand');
+    if (!MC.reduced) {
+      brand.animate([{ filter: 'blur(6px)', opacity: 0 }, { filter: 'blur(0)', opacity: 1 }], { duration: 260, delay: 700 + i * 160, easing: MC.ease.out, fill: 'backwards' });
+      sts[i].animate([{ opacity: 0, transform: 'rotate(-10deg) scale(1.9)' }, { opacity: 1, transform: 'rotate(-10deg) scale(1)' }], { duration: 200, delay: 780 + i * 160, easing: MC.ease.out, fill: 'backwards' });
+    }
+    setTimeout(() => { MC.buzz(6); const n = $('#n'); if (n) n.textContent = i + 1; }, MC.reduced ? 0 : 800 + i * 160);
+  }
+  $('#memo').onclick = memo;
+}
+
+// 6. 장보기 메모: 줄을 누르면 줄이 그어지고, 다 사면 '장보기 끝' 도장
+async function memo() {
+  const m = MC.match(); const done = new Set();
+  await paint(`<div class="paper" id="rcpt" style="position:relative">
+    <div class="head mono"><span>장보기 메모 · ${MC.esc(S.situation.label)}</span><span>${name('a')}·${name('b')}</span></div>
+    <p class="big">남은 것 <span class="count" id="left">${m.both.length}</span> / ${m.both.length}</p>
+    <p class="lead">산 것을 누르면 줄이 그어져요. ${name('b')} 화면에도 같이 그어져요.</p>
+    <ul class="res memo">${m.both.map((c) => `<li data-id="${c.id}" role="checkbox" aria-checked="false" tabindex="0"><span class="it">${MC.esc(c.item)}</span><span class="brand">${MC.esc(c.brand)}</span><span class="lk"><a href="${MC.grE(c.entitySlug)}" target="_blank" rel="noopener">GenRank 제품</a></span><span class="ck"></span><span class="strike"></span></li>`).join('')}</ul>
+    <hr class="rule">
+    <div class="row"><button class="btn btn-line" id="copy">글로 복사</button><button class="btn btn-ink" id="back">처음으로</button></div>
+  </div><p class="src" style="margin-top:12px">${MC.src()}</p>`);
+  printIn();
+  scr.querySelectorAll('.memo li').forEach((li) => li.onclick = (e) => {
+    if (e.target.closest('a')) return;
+    const on = !done.has(li.dataset.id); on ? done.add(li.dataset.id) : done.delete(li.dataset.id);
+    li.classList.toggle('done', on); li.setAttribute('aria-checked', on); MC.buzz(on ? 8 : 4);
+    $('#left').textContent = m.both.length - done.size;
+    if (done.size === m.both.length && !$('.paid')) {
+      const p = document.createElement('div'); p.className = 'paid'; p.textContent = '장보기 끝'; $('#rcpt').append(p);
+      MC.buzz([12, 50, 12]);
+      if (!MC.reduced) p.animate([{ opacity: 0, transform: 'translate(-50%,-50%) rotate(-14deg) scale(2)' }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(-14deg) scale(1)' }], { duration: 240, easing: MC.ease.out });
+    }
+  });
+  $('#back').onclick = () => { S.a = {}; S.b = {}; home(); };
+}
+
+home().catch((e) => { scr.innerHTML = `<p class="lead">${MC.esc(e.message)}</p>`; });
+
+// 자동 점검: ?auto
+const click = (s) => { const el = $(s); if (!el) throw new Error(`${s} 없음`); el.click(); };
+const pickAll = async (pattern) => { for (const p of pattern) { click(p === 'v' ? '#veto' : p === 'y' ? '#yes' : '#no'); await MC.sleep(MC.reduced ? 80 : 700); } };
+setTimeout(() => MC.run([
+  ['첫 화면', async () => {}],
+  ['상황 바꾸기', async () => click('.line[data-s="moving"]')],
+  ['고르기 시작', async () => click('#go')],
+  ['보내는 사람 고르기', async () => pickAll('yynyvyny')],
+  ['초대 화면', async () => {}],
+  ['받은 사람 첫 화면', async () => click('#toB')],
+  ['받은 사람 고르기 시작', async () => click('#go')],
+  ['받은 사람 고르기', async () => pickAll('yyyynyyn')],
+  ['결과', async () => {}],
+  ['장보기 메모', async () => click('#memo')],
+  ['모두 체크', async () => { for (const li of document.querySelectorAll('.memo li')) { li.click(); await MC.sleep(120); } }],
+]), 1500);
+</script>
+</body>
+</html>

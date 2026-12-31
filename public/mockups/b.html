@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>시안 B · 던져 담는 바구니</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFD84A;--ink:#111;--card:#fff;--yes:#13A157;--no:#FF4B2B;--soft:#FFF3C4;--line:#111;
+  --out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1);--drawer:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Gothic A1',system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+#app{max-width:460px;margin:0 auto;min-height:100dvh;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#scr{flex:1;display:flex;flex-direction:column;gap:16px}
+@media (min-width:900px){#app{max-width:1080px;display:grid;grid-template-columns:1fr 440px;gap:48px;align-items:start;padding-top:44px}.side{display:block!important;position:sticky;top:44px}}
+.side{display:none}.side h2{font:900 52px/1.05 'Gothic A1';margin:0 0 16px;letter-spacing:-.03em;text-wrap:balance}.side p{margin:0;max-width:420px}
+h1{font:900 36px/1.1 'Gothic A1';margin:0;letter-spacing:-.03em;text-wrap:balance}
+.lead{margin:0;font-size:15px;text-wrap:pretty}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:16px;padding:15px 12px;font-weight:800;font-size:17px;min-height:54px;border:2.5px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);transition:transform .14s var(--out),box-shadow .14s var(--out);text-decoration:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-yes{background:var(--yes);color:#fff}.btn-no{background:#fff}
+.btn-text{font-size:14px;font-weight:700;padding:10px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.src{font-size:11.5px;text-align:center;margin:0}
+.demo{font-size:13px;font-weight:700;border:2px dashed var(--ink);border-radius:12px;padding:11px;min-height:44px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2.5px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:800;font-size:15px;background:#fff;min-height:44px;transition:transform .14s var(--out),background-color .15s ease}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.baskets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bk{background:var(--soft);border:2.5px solid var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800}
+.bk svg{width:72px;height:56px}
+.bk small{font-weight:500;font-size:12.5px}
+.icons{display:flex;gap:6px;justify-content:center}.icons .ico{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ico .f{fill:#FFE98A}.ico .w{fill:#fff}.ico .k{fill:currentColor;stroke:none}.ico .t{stroke-width:2;opacity:.5}
+/* 고르기 */
+.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:800;min-height:40px}
+.deck{position:relative;flex:1;min-height:360px;touch-action:none}
+.cd{position:absolute;inset:0 0 auto 0;background:var(--card);border:2.5px solid var(--line);border-radius:22px;box-shadow:0 6px 0 var(--line);padding:18px;display:flex;flex-direction:column;gap:12px;user-select:none;will-change:transform}
+.cd.b1{transform:translateY(12px) scale(.96) rotate(1.5deg);z-index:1}.cd.b2{transform:translateY(22px) scale(.92) rotate(-2deg);z-index:0}.cd.top{z-index:2;cursor:grab}
+.cd .k{display:flex;align-items:center;gap:10px}
+.cd .k .ico{width:44px;height:44px;flex:none}
+.cd .item{font-weight:900;font-size:18px;flex:1}
+.ai{font-weight:900;font-size:13px;background:var(--ink);color:#fff;border-radius:8px;padding:4px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cd .why{font-size:19px;line-height:1.5;margin:0;font-weight:700;text-wrap:pretty}
+.mask{background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:0 .25em;font-weight:900}
+.cd .from{font-size:12.5px;margin:0;font-weight:500}
+.tagl,.tagr{position:absolute;top:16px;font-weight:900;font-size:22px;border:3px solid;border-radius:10px;padding:2px 10px;opacity:0;pointer-events:none}
+.tagr{right:16px;color:var(--yes);transform:rotate(10deg)}.tagl{left:16px;color:var(--no);transform:rotate(-10deg)}
+.xs{position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none}
+.xs b{font:900 30px 'Gothic A1';color:#fff;background:var(--no);border:3px solid var(--ink);border-radius:14px;padding:10px 16px;transform:rotate(-8deg)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bar{display:flex;align-items:center;gap:10px;min-height:64px}
+.hold{position:relative;display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;border:2.5px solid var(--line);border-radius:999px;padding:8px 14px 8px 8px;background:#fff;min-height:48px;overflow:hidden;touch-action:none}
+.hold .ring{width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--no) calc(var(--p,0)*1turn),#eee 0);display:grid;place-items:center;flex:none}
+.hold .ring::after{content:"";width:18px;height:18px;border-radius:50%;background:#fff}
+.hold[disabled]{opacity:.4}
+.basket{margin-left:auto;position:relative;display:flex;align-items:center;gap:8px;font-weight:900;transform-origin:50% 100%}
+.basket svg{width:58px;height:46px}
+.num{display:inline-flex;overflow:hidden;height:1.3em;line-height:1.3em;font-variant-numeric:tabular-nums;font-size:22px}
+.num span{display:block;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.undo{font-weight:800;font-size:13.5px;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+/* 결과 */
+.big{font:900 40px/1.05 'Gothic A1';margin:0;letter-spacing:-.03em}
+.cart{display:flex;flex-direction:column;gap:10px;padding:0;margin:0}
+.cart li{list-style:none;position:relative;background:#fff;border:2.5px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--line)}
+.cart .in{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;position:relative;z-index:1;touch-action:pan-y;transition:transform .35s var(--out)}
+.cart .ico{width:40px;height:40px;flex:none}
+.cart .tx{flex:1;display:flex;flex-direction:column}
+.cart .it{font-size:12.5px}
+.cart .brand{font-weight:900;font-size:16.5px;line-height:1.3}
+.cart .lk{font-size:12px;display:flex;gap:10px}
+.cart .ok{position:absolute;inset:0;background:var(--yes);color:#fff;font-weight:900;display:flex;align-items:center;padding-left:18px}
+.cart li.done .in{background:#E7F6EE}.cart li.done .brand{text-decoration:line-through;text-decoration-thickness:2.5px}
+.cart .ck{width:30px;height:30px;border:2.5px solid var(--line);border-radius:9px;flex:none;display:grid;place-items:center}
+.cart li.done .ck{background:var(--yes)}.cart li.done .ck::after{content:"";width:12px;height:7px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.ghost{position:fixed;z-index:50;pointer-events:none;background:#fff;border:2.5px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:900;font-size:13px;white-space:nowrap}
+.prog{height:14px;border:2.5px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--yes);transform-origin:left;transform:scaleX(var(--v,0));transition:transform .35s var(--out)}
+details.more{font-size:13.5px}details.more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}
+details.more ul{padding:0;margin:0}details.more li{list-style:none;padding:4px 0}
+.link{display:block;background:#fff;border:2.5px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lid{transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main id="app"><aside class="side"><h2>마음에 들면 바구니로 던지세요</h2><p>시안 B. 카드를 손으로 던져 각자 바구니에 담고, 두 바구니에서 같은 것이 튀어나와 한 카트로 합쳐집니다.</p></aside><section id="scr"><p class="lead">불러오는 중이에요.</p></section></main>
+<script src="/icons.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const scr = $('#scr'); const S = MC.state;
+let who = 'a'; const name = (w) => MC.names[w];
+const BASKET = (lid) => `<svg viewBox="0 0 72 56" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 22h60l-7 30H13z" fill="#FFB020"/><path d="M20 22l8-16M52 22l-8-16"/><path d="M18 32v12M30 32v12M42 32v12M54 32v12" stroke-width="2.5"/>${lid ? '<path class="lid" d="M4 22c8-10 56-10 64 0z" fill="#13A157"/>' : ''}</svg>`;
+function paint(html) { return MC.swap(() => { scr.innerHTML = html; window.scrollTo(0, 0); }); }
+function pop(root = scr) { if (MC.reduced) return; [...root.querySelectorAll('[data-p]')].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(10px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 50, easing: MC.ease.out, fill: 'backwards' })); }
+function roll(el, n) { // 숫자가 슬롯처럼 굴러 바뀐다 (자리마다 조금씩 늦게)
+  const s = String(n); el.innerHTML = [...s].map((d) => `<span style="display:flex;flex-direction:column">${[...'0123456789'].map((x) => `<span>${x}</span>`).join('')}</span>`).join('');
+  [...el.children].forEach((col, i) => { col.style.transition = MC.reduced ? 'none' : `transform .42s cubic-bezier(.34,1.56,.64,1) ${i * 50}ms`; requestAnimationFrame(() => { col.style.transform = `translateY(-${s[i]}0%)`; }); });
+}
+
+async function home() {
+  if (!S.situations.length) await MC.situations();
+  const s = S.situations.find((x) => x.id === S.sid);
+  await paint(`<div class="top" data-p><span>AI 장보기 매칭</span><span>${MC.esc(S.week)} 주 AI 답변</span></div>
+    <h1 data-p>마음에 들면<br>바구니로 던지세요</h1>
+    <p class="lead" data-p>AI가 추천한 이유만 보여 줘요. 둘이 각자 던져 담고, 두 바구니에 다 들어간 것만 같이 사요. 브랜드는 그때 공개.</p>
+    <div class="baskets" data-p><div class="bk">${BASKET()}지수<small>던져 담는 중</small></div><div class="bk">${BASKET()}도윤<small>링크로 초대</small></div></div>
+    <div class="chips" data-p role="group" aria-label="어떤 장보기">${S.situations.map((x) => `<button class="chip" data-s="${x.id}" aria-pressed="${x.id === S.sid}">${MC.esc(x.label)}</button>`).join('')}</div>
+    <div class="icons" data-p id="ics">${s.items.map((it, i) => window.icon((s.icons || [])[i] || it)).join('')}</div>
+    <div style="flex:1"></div>
+    <button class="btn btn-ink" id="go" data-p>둘이 고르기 시작</button>
+    <button class="btn-text" data-p>혼자 해 보기 · 가상 상대와 맞춰 봐요</button>
+    <p class="src">${MC.src()}</p>`);
+  pop();
+  scr.querySelectorAll('.chip').forEach((b) => b.onclick = () => {
+    S.sid = b.dataset.s; MC.buzz(6);
+    scr.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    const t = S.situations.find((x) => x.id === S.sid);
+    $('#ics').innerHTML = t.items.map((it, i) => window.icon((t.icons || [])[i] || it)).join('');
+    if (!MC.reduced) [...$('#ics').children].forEach((c, i) => c.animate([{ transform: 'translateY(8px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: i * 40, easing: MC.ease.out, fill: 'backwards' }));
+  });
+  $('#go').onclick = async () => { await MC.load(S.sid); who = 'a'; pick(); };
+}
+
+let idx = 0, hist = [];
+function pick() {
+  idx = 0; hist = [];
+  paint(`<div class="top"><span>${name(who)}의 바구니 · ${MC.esc(S.situation.label)}</span><span id="pg" style="font-variant-numeric:tabular-nums">1 / ${S.cards.length}</span></div>
+    <div class="deck" id="deck"></div>
+    <div class="acts"><button class="btn btn-no" id="no">← 빼기</button><button class="btn btn-yes" id="yes">담기 →</button></div>
+    <div class="bar"><button class="hold" id="veto"><span class="ring"></span>꾹 눌러 거부권</button><button class="undo" id="undo" style="visibility:hidden">되돌리기</button>
+      <div class="basket" id="bk">${BASKET()}<span class="num" id="cnt"><span>0</span></span></div></div>`);
+  draw();
+  $('#yes').onclick = () => decide('like', 1); $('#no').onclick = () => decide('pass', -1);
+  hold($('#veto'), () => decide('veto', 0)); $('#undo').onclick = undo;
+}
+const card = (c, cls) => `<article class="cd ${cls}" ${cls !== 'top' ? 'aria-hidden="true"' : ''}><span class="tagl">빼기</span><span class="tagr">담기</span>
+  <div class="k">${window.icon(c.icon || c.item)}<span class="item">${MC.esc(c.item)}</span><span class="ai">AI ${c.aiCount}/${c.aiTotal}</span></div>
+  <p class="why">${MC.masked(c.reason)}</p><p class="from">${MC.esc(c.ai)}의 답변에서 · <a href="${MC.grQ(c.questionSlug)}" target="_blank" rel="noopener">질문 보기</a></p><div class="xs"><b>거부</b></div></article>`;
+function draw() {
+  const d = $('#deck'); const [c0, c1, c2] = [S.cards[idx], S.cards[idx + 1], S.cards[idx + 2]];
+  d.innerHTML = (c2 ? card(c2, 'b2') : '') + (c1 ? card(c1, 'b1') : '') + (c0 ? card(c0, 'top') : '');
+  $('#pg').textContent = `${Math.min(idx + 1, S.cards.length)} / ${S.cards.length}`;
+  const used = Object.values(S[who]).includes('veto'); $('#veto').disabled = used;
+  $('#undo').style.visibility = hist.length ? 'visible' : 'hidden';
+  const top = d.querySelector('.top'); if (top) fling(top);
+}
+// 손으로 던지기: 손가락을 그대로 따라오고(기울기는 끄는 거리에 비례), 놓을 때 속도를 이어받아 날아간다.
+function fling(el) {
+  let sx, sy, lx, lt, vx = 0, dx = 0, dy = 0, on = false;
+  const tl = el.querySelector('.tagl'), tr = el.querySelector('.tagr');
+  el.onpointerdown = (e) => { if (e.target.closest('a')) return; on = true; sx = lx = e.clientX; sy = e.clientY; lt = performance.now(); el.setPointerCapture(e.pointerId); el.getAnimations().forEach((a) => a.cancel()); el.style.transition = 'none'; el.style.cursor = 'grabbing'; };
+  el.onpointermove = (e) => { if (!on) return; const t = performance.now(); vx = (e.clientX - lx) / Math.max(1, t - lt); lx = e.clientX; lt = t;
+    dx = e.clientX - sx; dy = (e.clientY - sy) * .4; el.style.transform = `translate(${dx}px,${dy}px) rotate(${dx / 18}deg)`;
+    tr.style.opacity = Math.max(0, Math.min(1, dx / 90)); tl.style.opacity = Math.max(0, Math.min(1, -dx / 90)); };
+  el.onpointerup = () => { if (!on) return; on = false; el.style.cursor = '';
+    if (dx > 100 || vx > .5) decide('like', 1, { dx, dy, vx }); else if (dx < -100 || vx < -.5) decide('pass', -1, { dx, dy, vx });
+    else { el.style.transition = `transform .45s ${MC.ease.spring}`; el.style.transform = ''; tl.style.opacity = tr.style.opacity = 0; } };
+}
+function hold(btn, fire) { // 꾹 누르기: 0.8초 동안 링이 차면 실행, 떼면 빠르게 되돌아감
+  let raf, t0;
+  const stop = () => { cancelAnimationFrame(raf); btn.style.setProperty('--p', 0); };
+  btn.onpointerdown = (e) => { if (btn.disabled) return; t0 = performance.now(); btn.setPointerCapture(e.pointerId);
+    const tick = (t) => { const p = Math.min(1, (t - t0) / 800); btn.style.setProperty('--p', p); if (p >= 1) { stop(); MC.buzz([10, 40, 10]); fire(); } else raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
+  btn.onpointerup = btn.onpointercancel = stop;
+  btn.onclick = (e) => { if (MC.auto) fire(); };
+}
+async function decide(v, dir, g = {}) {
+  const c = S.cards[idx]; if (!c) return; const el = $('#deck .top'); if (!el || el.dataset.gone) return; el.dataset.gone = 1;
+  S[who][c.id] = v; hist.push(c.id); MC.buzz(8);
+  const from = el.style.transform || 'none';
+  if (v === 'like') {
+    const bk = $('#bk').getBoundingClientRect(), r = el.getBoundingClientRect();
+    const tx = bk.left + bk.width / 2 - (r.left + r.width / 2), ty = bk.top - (r.top + r.height / 2);
+    // 위로 살짝 떴다가 바구니로 떨어지는 포물선
+    await el.animate([{ transform: from, opacity: 1 }, { transform: `translate(${tx * .55}px, ${ty * .2 - 60}px) rotate(${14 + (g.vx || 0) * 10}deg) scale(.6)`, opacity: 1, offset: .45 }, { transform: `translate(${tx}px, ${ty}px) rotate(28deg) scale(.12)`, opacity: .2 }], { duration: MC.dur(460), easing: MC.ease.inOut, fill: 'forwards' }).finished;
+    const n = Object.values(S[who]).filter((x) => x === 'like').length; roll($('#cnt'), n);
+    if (!MC.reduced) $('#bk').animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.12,.82)' }, { transform: 'scale(1,1)' }], { duration: 420, easing: MC.ease.spring });
+  } else if (v === 'pass') {
+    await el.animate([{ transform: from, opacity: 1 }, { transform: `translate(${-window.innerWidth}px, ${140 + (g.dy || 0)}px) rotate(-30deg)`, opacity: .6 }], { duration: MC.dur(320), easing: MC.ease.out, fill: 'forwards' }).finished;
+  } else {
+    const xs = el.querySelector('.xs');
+    await xs.animate([{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: MC.dur(180), easing: MC.ease.out, fill: 'forwards' }).finished;
+    await MC.sleep(MC.dur(240));
+    await el.animate([{ transform: from }, { transform: 'translateY(120%) rotate(8deg)', opacity: 0 }], { duration: MC.dur(260), easing: MC.ease.inOut, fill: 'forwards' }).finished;
+  }
+  idx++;
+  if (idx >= S.cards.length) return who === 'a' ? invite() : result();
+  draw();
+  if (!MC.reduced) { const t = $('#deck .top'); t && t.animate([{ transform: 'translateY(12px) scale(.96) rotate(1.5deg)' }, { transform: 'none' }], { duration: 280, easing: MC.ease.out }); }
+}
+function undo() {
+  const id = hist.pop(); if (!id) return; delete S[who][id]; idx--;
+  roll($('#cnt'), Object.values(S[who]).filter((x) => x === 'like').length);
+  draw(); const t = $('#deck .top');
+  if (t && !MC.reduced) t.animate([{ transform: 'translate(0,140%) rotate(-12deg) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: MC.ease.spring });
+}
+
+async function invite() {
+  const liked = Object.values(S.a).filter((x) => x === 'like').length;
+  await paint(`<div class="top" data-p><span>${MC.esc(S.situation.label)}</span><span>${MC.esc(S.week)} 주</span></div>
+    <h1 data-p>지수 바구니에<br>${liked}개 담았어요</h1>
+    <p class="lead" data-p>바구니를 덮어서 도윤에게 넘겨요. 안에 뭐가 있는지는 도윤도 다 담은 뒤에 같이 열려요.</p>
+    <div class="bk" data-p id="cover" style="padding:20px">${BASKET(true)}<span>지수의 바구니 · 덮임</span><small>도윤 차례 · 아직 링크를 안 열었어요</small></div>
+    <span class="link" data-p>ai-jangbogi.workers.dev/p/k3x9qa72mt</span>
+    <div class="row" data-p><button class="btn" id="copy">링크 복사</button><button class="btn btn-ink" id="send">도윤에게 넘기기</button></div>
+    <div style="flex:1"></div>
+    <button class="demo" id="toB">시안 이동: 도윤이 받은 화면 보기 →</button>`);
+  pop();
+  if (!MC.reduced) { const lid = $('#cover .lid'); lid && lid.animate([{ transform: 'translateY(-26px) rotate(-14deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: 300, easing: MC.ease.spring, fill: 'backwards' }); }
+  const nudge = () => { MC.buzz(10); if (!MC.reduced) $('#cover').animate([{ transform: 'none' }, { transform: 'translateX(18px) rotate(3deg)' }, { transform: 'none' }], { duration: 420, easing: MC.ease.spring }); };
+  $('#send').onclick = nudge; $('#copy').onclick = nudge; $('#toB').onclick = landing;
+}
+async function landing() {
+  const liked = Object.values(S.a).filter((x) => x === 'like').length;
+  await paint(`<div class="top" data-p><span>AI 장보기 매칭</span><span>${MC.esc(S.week)} 주</span></div>
+    <h1 data-p>지수님이 바구니를 넘겼어요</h1>
+    <p class="lead" data-p>${MC.esc(S.situation.label)}. 지수님 바구니에는 ${liked}개가 들어 있어요. 뭔지는 도윤님도 다 담으면 같이 열려요.</p>
+    <div class="baskets" data-p><div class="bk">${BASKET(true)}지수<small>${liked}개 · 덮임</small></div><div class="bk">${BASKET()}도윤<small>아직 비어 있음</small></div></div>
+    <div class="icons" data-p>${S.situation.items.map((it, i) => window.icon((S.situation.icons || [])[i] || it)).join('')}</div>
+    <div style="flex:1"></div>
+    <button class="btn btn-ink" id="go" data-p>내 바구니 채우기</button>
+    <p class="lead" style="text-align:center;font-size:13px" data-p>가입이나 설치 없이 이 링크에서 바로 골라요.</p>
+    <p class="src">${MC.src()}</p>`);
+  pop(); $('#go').onclick = () => { who = 'b'; pick(); };
+}
+
+// 결과: 두 바구니에서 같은 카드가 튀어나와 가운데서 하나로 합쳐진다
+async function result() {
+  const m = MC.match();
+  await paint(`<div class="baskets"><div class="bk" id="ba">${BASKET()}지수<small>${Object.values(S.a).filter((x) => x === 'like').length}개</small></div><div class="bk" id="bb">${BASKET()}도윤<small>${Object.values(S.b).filter((x) => x === 'like').length}개</small></div></div>
+    <p class="big">${m.both.length ? `같이 살 것 <span class="num" id="n" style="font-size:40px;height:1.05em;line-height:1.05em"><span>0</span></span>개` : '겹친 게 없어요'}</p>
+    <p class="lead">${m.both.length ? '두 바구니에 다 들어간 것만 카트로 왔어요. 브랜드도 이제 공개돼요.' : '한 명만 담은 것을 펼쳐 보고 얘기해 보세요.'}</p>
+    <ul class="cart" id="cart">${m.both.map((c) => `<li><div class="in">${window.icon(c.icon || c.item)}<div class="tx"><span class="it">${MC.esc(c.item)} · AI ${c.aiCount}/${c.aiTotal}</span><span class="brand">${MC.esc(c.brand)}</span><span class="lk"><a href="${MC.grE(c.entitySlug)}" target="_blank" rel="noopener">GenRank 제품</a><a href="${MC.grQ(c.questionSlug)}" target="_blank" rel="noopener">AI 답변</a></span></div></div></li>`).join('')}</ul>
+    <details class="more"><summary>한 명만 담았거나 거부권으로 뺀 ${m.onlyA.length + m.onlyB.length + m.vetoed.length}개</summary><ul>
+      ${m.onlyA.map((c) => `<li>${MC.esc(c.item)} · ${MC.esc(c.brand)} — 지수만</li>`).join('')}${m.onlyB.map((c) => `<li>${MC.esc(c.item)} · ${MC.esc(c.brand)} — 도윤만</li>`).join('')}${m.vetoed.map((c) => `<li>${MC.esc(c.item)} · ${MC.esc(c.brand)} — ${name(c.by)} 거부권</li>`).join('')}</ul></details>
+    <div class="row"><button class="btn">지수에게 보내기</button><button class="btn btn-ink" id="memo" ${m.both.length ? '' : 'disabled'}>장보러 가기</button></div>
+    <p class="src">${MC.src()}</p>`);
+  const rows = [...scr.querySelectorAll('.cart li')];
+  if (!MC.reduced) rows.forEach((r) => r.style.opacity = 0);
+  const A = $('#ba').getBoundingClientRect(), B = $('#bb').getBoundingClientRect();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect(); const label = m.both[i].item;
+    if (!MC.reduced) {
+      const fly = (from, side) => { const g = document.createElement('div'); g.className = 'ghost'; g.textContent = label; document.body.append(g);
+        const gx = from.left + from.width / 2 - 40, gy = from.top + 20;
+        return g.animate([{ transform: `translate(${gx}px,${gy}px) scale(.6)`, opacity: 0 }, { transform: `translate(${gx + side * 20}px,${gy - 50}px) scale(1) rotate(${side * 8}deg)`, opacity: 1, offset: .35 }, { transform: `translate(${r.left + 20}px,${r.top + 10}px) scale(.9)`, opacity: 1 }], { duration: 560, easing: MC.ease.inOut, fill: 'forwards' }).finished.then(() => g.remove()); };
+      await Promise.all([fly(A, -1), fly(B, 1)]);
+      rows[i].style.opacity = 1; rows[i].animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 300, easing: MC.ease.spring });
+      rows[i].querySelector('.brand').animate([{ filter: 'blur(5px)', opacity: 0 }, { filter: 'blur(0)', opacity: 1 }], { duration: 260, easing: MC.ease.out });
+    }
+    MC.buzz(6); const n = $('#n'); n && roll(n, i + 1);
+  }
+  $('#memo').onclick = memo;
+}
+
+// 장보기: 오른쪽으로 밀거나 눌러서 카트에 넣었다고 표시
+async function memo() {
+  const m = MC.match(); const done = new Set();
+  await paint(`<div class="top"><span>장보기 · ${MC.esc(S.situation.label)}</span><span>지수·도윤 같이 보는 중</span></div>
+    <p class="big">남은 것 <span id="left" style="font-variant-numeric:tabular-nums">${m.both.length}</span>개</p>
+    <div class="prog"><i id="pv"></i></div>
+    <p class="lead">산 것은 오른쪽으로 밀거나 눌러요. 도윤 화면에도 같이 표시돼요.</p>
+    <ul class="cart" id="cart">${m.both.map((c) => `<li data-id="${c.id}"><div class="ok">카트에 넣음</div><div class="in" role="checkbox" aria-checked="false" tabindex="0">${window.icon(c.icon || c.item)}<div class="tx"><span class="it">${MC.esc(c.item)}</span><span class="brand">${MC.esc(c.brand)}</span></div><span class="ck"></span></div></li>`).join('')}</ul>
+    <div class="row"><button class="btn">글로 복사</button><button class="btn btn-ink" id="back">처음으로</button></div>
+    <p class="src">${MC.src()}</p>`);
+  pop();
+  const set = (li, on) => { on ? done.add(li.dataset.id) : done.delete(li.dataset.id); li.classList.toggle('done', on); li.querySelector('.in').setAttribute('aria-checked', on); MC.buzz(on ? 10 : 4);
+    $('#left').textContent = m.both.length - done.size; $('#pv').style.setProperty('--v', done.size / m.both.length);
+    if (on && done.size === m.both.length && !MC.reduced) scr.querySelectorAll('.cart .ico').forEach((ic, i) => ic.animate([{ transform: 'none' }, { transform: 'translateY(-10px) rotate(-8deg)' }, { transform: 'none' }], { duration: 420, delay: i * 60, easing: MC.ease.spring })); };
+  scr.querySelectorAll('.cart li').forEach((li) => { const inEl = li.querySelector('.in'); let sx = null, dx = 0;
+    inEl.onpointerdown = (e) => { if (e.target.closest('a')) return; sx = e.clientX; dx = 0; inEl.style.transition = 'none'; try { inEl.setPointerCapture(e.pointerId); } catch {} };
+    inEl.onpointermove = (e) => { if (sx == null) return; dx = Math.max(0, e.clientX - sx); inEl.style.transform = `translateX(${Math.min(dx, 160)}px)`; };
+    inEl.onpointerup = () => { if (sx == null) return; sx = null; inEl.style.transition = ''; inEl.style.transform = ''; if (dx > 70) set(li, true); else if (dx < 6) set(li, !done.has(li.dataset.id)); };
+  });
+  $('#back').onclick = () => { S.a = {}; S.b = {}; home(); };
+}
+
+home().catch((e) => { scr.innerHTML = `<p class="lead">${MC.esc(e.message)}</p>`; });
+const click = (s) => { const el = $(s); if (!el) throw new Error(`${s} 없음`); el.click(); };
+const pickAll = async (p) => { for (const x of p) { click(x === 'v' ? '#veto' : x === 'y' ? '#yes' : '#no'); await MC.sleep(MC.reduced ? 80 : 800); } };
+setTimeout(() => MC.run([
+  ['첫 화면', async () => {}], ['상황 바꾸기', async () => click('.chip[data-s="weekly"]')], ['고르기 시작', async () => click('#go')],
+  ['보내는 사람 고르기', async () => pickAll('yynyvyny')], ['초대 화면', async () => {}], ['받은 사람 첫 화면', async () => click('#toB')],
+  ['받은 사람 고르기 시작', async () => click('#go')], ['받은 사람 고르기', async () => pickAll('yyyynyyn')], ['결과', async () => MC.sleep(2500)],
+  ['장보기', async () => click('#memo')], ['모두 체크', async () => { for (const li of document.querySelectorAll('.cart li')) { const inEl = li.querySelector('.in'); inEl.dispatchEvent(new PointerEvent('pointerdown', { clientX: 10, pointerId: 1 })); inEl.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, pointerId: 1 })); await MC.sleep(150); } }],
+]), 1500);
+</script>
+</body>
+</html>

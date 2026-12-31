@@ -64,7 +64,7 @@ async function pages(req, env, url) {
   const p = url.pathname.replace(/\/+$/, '') || '/';
   const html = (body, maxAge = 300) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
   const app = () => env.ASSETS.fetch(new Request(`${origin}/`, req));
-  if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /p/\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /p/\nDisallow: /api/\nDisallow: /mockups/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (p === '/sitemap.xml') return new Response(sitemap(await getDataset(env), origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   if (p === '/') return withMeta(await app(), { ...homeMeta(), url: `${origin}/`, image });
   let m = p.match(/^\/s\/([a-z]+)$/);

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>시안 C · 같이 걷는 진열대</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#F3F4F1;--ink:#14171C;--sub:#5D636B;--sign:#14284B;--tag:#FFE45C;--red:#E3342A;--shelf:#C9CCC4;--card:#fff;
+  --out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1);--drawer:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Pretendard Variable',Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#scr{flex:1;display:flex;flex-direction:column;gap:16px}
+@media (min-width:900px){#app{max-width:1000px}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--sub);min-height:40px;font-weight:600}
+h1{font-size:32px;line-height:1.2;font-weight:800;margin:0;letter-spacing:-.025em;text-wrap:balance}
+.lead{margin:0;color:var(--sub);font-size:15px;text-wrap:pretty}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:14px;padding:15px 12px;font-weight:700;font-size:16.5px;min-height:52px;text-decoration:none;transition:transform .16s var(--out),background-color .15s ease}
+.btn:active{transform:scale(.97)}
+.btn-ink{background:var(--sign);color:#fff}.btn-line{background:#fff;box-shadow:inset 0 0 0 1.5px var(--shelf)}
+.btn-text{font-size:14px;color:var(--sub);padding:10px;min-height:44px;font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src{font-size:11.5px;color:var(--sub);text-align:center;margin:0}.src a{color:var(--sub)}
+.demo{font-size:13px;color:var(--sub);border:1.5px dashed var(--shelf);border-radius:12px;padding:11px;min-height:44px;width:100%;font-weight:600}
+/* 천장 안내판 */
+.signs{display:flex;flex-direction:column;gap:10px}
+.sign{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:12px;background:var(--sign);color:#fff;border-radius:14px;padding:12px 14px;text-align:left;min-height:64px;position:relative;transition:transform .16s var(--out),box-shadow .2s ease;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.sign::before,.sign::after{content:"";position:absolute;top:-10px;width:2px;height:10px;background:#9aa0a6}.sign::before{left:24%}.sign::after{right:24%}
+.sign .no{font-size:24px;font-weight:800;background:#fff;color:var(--sign);border-radius:10px;height:44px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.sign b{display:block;font-size:17px}.sign small{display:block;font-size:12.5px;color:#C9D3E6;line-height:1.4}
+.sign[aria-pressed=false]{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--shelf)}.sign[aria-pressed=false] small{color:var(--sub)}.sign[aria-pressed=false] .no{background:var(--bg)}
+.sign:active{transform:scale(.98)}
+/* 통로 */
+.aisle{display:flex;flex-direction:column;gap:10px}
+.aisle .hd{background:var(--sign);color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.aisle .hd .n{font-size:12.5px;color:#C9D3E6;font-weight:600}
+.aisle .hd b{font-size:20px;font-weight:800}
+.aisle .hd q{font-size:13px;color:#DDE4F1;quotes:"“" "”"}
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;margin:0 -2px;border-bottom:10px solid var(--shelf);border-radius:0 0 4px 4px;scrollbar-width:none}
+.shelf::-webkit-scrollbar{display:none}
+@media (min-width:600px){.shelf{grid-auto-flow:row;grid-template-columns:repeat(2,1fr);overflow:visible}}
+.tag{scroll-snap-align:start;background:var(--card);border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 8px 20px rgba(20,23,28,.08);display:flex;flex-direction:column;overflow:hidden;position:relative;transition:transform .2s var(--out),box-shadow .2s ease,opacity .3s ease}
+.tag .lbl{background:var(--tag);padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tag .lbl b{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tag .lbl span{font-size:12px;font-weight:700}
+.tag .bd{padding:12px;display:flex;flex-direction:column;gap:10px;flex:1}
+.tag .why{margin:0;font-size:16.5px;line-height:1.5;font-weight:600;text-wrap:pretty}
+.mask{background:var(--ink);color:transparent;border-radius:4px;padding:0 .25em}
+.tag .from{margin:0;font-size:12px;color:var(--sub)}
+.code{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub)}
+.code i{flex:1;height:20px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 7px,var(--ink) 7px 10px,transparent 10px 12px)}
+.tag .ops{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0 12px 12px}
+.take{border-radius:10px;min-height:46px;font-weight:700;background:var(--bg);transition:background-color .15s ease,color .15s ease,transform .16s var(--out)}
+.take:active,.nope:active{transform:scale(.96)}
+.nope{border-radius:10px;min-height:46px;min-width:46px;padding:0 12px;font-weight:700;font-size:13.5px;color:var(--red);background:#FCEBEA}
+.tag.on .take{background:var(--sign);color:#fff}
+.tag .stk{position:absolute;right:10px;top:50px;background:var(--red);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:5px 10px;transform:rotate(8deg) scale(.6);opacity:0;transition:transform .3s var(--out),opacity .2s ease;pointer-events:none}
+.tag.on .stk{opacity:1;transform:rotate(8deg) scale(1)}
+.tag.veto{opacity:.55}.tag.veto .lbl{background:#E6E7E3}
+.tag.veto::after{content:"빼 줘";position:absolute;inset:auto 12px 64px auto;border:3px solid var(--red);color:var(--red);font-weight:800;padding:4px 10px;border-radius:8px;transform:rotate(-10deg);background:#fff}
+.foot{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px}
+.route{display:flex;gap:6px;align-items:center}
+.route i{width:28px;height:8px;border-radius:4px;background:var(--shelf);transition:background-color .2s ease}
+.route i.on{background:var(--sign)}.route i.now{background:var(--tag);box-shadow:inset 0 0 0 1.5px var(--sign)}
+.cartn{font-size:13px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums}
+.link{display:block;background:#fff;border-radius:12px;padding:12px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 0 0 0 1.5px var(--shelf)}
+.wait{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}.wait i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.map{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.map div{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1.5px var(--shelf);font-size:13px}
+.map b{display:block;font-size:15px}
+/* 결과: 불 켜지는 진열대 */
+.lit .tag{opacity:.42;transform:scale(.98)}
+.lit .tag.both{opacity:1;transform:none;box-shadow:0 0 0 3px var(--tag),0 10px 26px rgba(20,23,28,.14)}
+.tag .who{font-size:12px;font-weight:700;color:var(--sub)}
+.tag .brand{font-size:17px;font-weight:800;line-height:1.35}
+.tag .lk{font-size:12px;color:var(--sub);display:flex;gap:12px}
+.big{font-size:34px;font-weight:800;margin:0;letter-spacing:-.025em;line-height:1.15}
+details.more{font-size:13.5px;color:var(--sub)}details.more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details.more ul{padding:0;margin:0}details.more li{list-style:none;padding:4px 0}
+/* 매장 모드 */
+.now{background:var(--sign);color:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.now .n{font-size:13px;color:#C9D3E6;font-weight:600}.now h2{margin:0;font-size:26px;font-weight:800}
+.it{display:grid;grid-template-columns:1fr 34px;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:12px;padding:12px;min-height:60px;text-align:left;width:100%;transition:transform .16s var(--out),opacity .2s ease}
+.it:active{transform:scale(.98)}
+.it .ck{width:32px;height:32px;border-radius:9px;box-shadow:inset 0 0 0 2px var(--shelf);display:grid;place-items:center}
+.it.done{opacity:.55}.it.done b{text-decoration:line-through}.it.done .ck{background:var(--sign);box-shadow:none}
+.it.done .ck::after{content:"";width:12px;height:7px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.it small{display:block;font-size:12px;color:var(--sub)}.it b{font-size:16px}
+.later{display:flex;flex-direction:column;gap:8px}
+.later .row2{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:12px;padding:12px;font-size:14px;box-shadow:inset 0 0 0 1.5px var(--shelf)}
+.later .row2 span:last-child{color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.checkout{background:var(--tag);border-radius:16px;padding:16px;font-weight:800;font-size:20px;text-align:center}
+::view-transition-old(root){animation:.22s var(--out) both vtOut}::view-transition-new(root){animation:.32s var(--out) both vtIn}
+[data-vt=back]::view-transition-old(root){animation-name:vtOutB}[data-vt=back]::view-transition-new(root){animation-name:vtInB}
+@keyframes vtOut{to{opacity:0;transform:translateX(-24px)}}@keyframes vtIn{from{opacity:0;transform:translateX(32px)}}
+@keyframes vtOutB{to{opacity:0;transform:translateX(24px)}}@keyframes vtInB{from{opacity:0;transform:translateX(-32px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main id="app"><section id="scr"><p class="lead">불러오는 중이에요.</p></section></main>
+<script src="/icons.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const scr = $('#scr'); const S = MC.state;
+let who = 'a'; const name = (w) => MC.names[w];
+const paint = (html, type) => MC.swap(() => { scr.innerHTML = html; window.scrollTo(0, 0); }, type);
+const rise = (root = scr) => { if (MC.reduced) return; [...root.querySelectorAll('[data-p]')].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 45, easing: MC.ease.out, fill: 'backwards' })); };
+const aisles = () => S.situation.items.map((it, i) => ({ item: it, no: i + 1, cards: S.cards.filter((c) => c.item === it) })).filter((a) => a.cards.length);
+
+async function home() {
+  if (!S.situations.length) await MC.situations();
+  await paint(`<div class="top" data-p><span>AI 장보기 매칭</span><span>${MC.esc(S.week)} 주 AI 답변</span></div>
+    <h1 data-p>둘이 같은 통로를 걸어요</h1>
+    <p class="lead" data-p>가격표에는 AI가 추천한 이유만 있고 브랜드는 바코드로 가려져 있어요. 둘 다 집은 가격표만 장보기 목록에 남아요.</p>
+    <div class="signs" data-p role="group" aria-label="어떤 장보기">${S.situations.map((s, i) => `<button class="sign" data-s="${s.id}" aria-pressed="${s.id === S.sid}"><span class="no">${i + 1}</span><span><b>${MC.esc(s.label)}</b><small>${MC.esc(s.items.join(' · '))}</small></span></button>`).join('')}</div>
+    <div style="flex:1"></div>
+    <button class="btn btn-ink" id="go" data-p>둘이 걷기 시작</button>
+    <button class="btn-text" data-p>혼자 해 보기 · 가상 상대와 맞춰 봐요</button>
+    <p class="src">${MC.src()}</p>`);
+  rise();
+  scr.querySelectorAll('.sign').forEach((b) => b.onclick = () => { S.sid = b.dataset.s; MC.buzz(6); scr.querySelectorAll('.sign').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+  $('#go').onclick = async () => { await MC.load(S.sid); who = 'a'; walk(0); };
+}
+
+// 통로 걷기: 한 통로에 가격표가 나란히. 여러 개를 집어도 되고 하나도 안 집어도 된다.
+const tagHTML = (c) => `<article class="tag" data-id="${c.id}"><div class="lbl"><b>${c.aiCount}<small style="font-size:15px">/${c.aiTotal}</small></b><span>AI가 추천</span></div><span class="stk">${name(who)} 담음</span>
+  <div class="bd"><p class="why">${MC.masked(c.reason)}</p><p class="from">${MC.esc(c.ai)}의 답변에서</p><div class="code"><i></i>브랜드는 고른 뒤 공개</div></div>
+  <div class="ops"><button class="take" aria-pressed="false">담기</button><button class="nope" aria-label="거부권: 상대가 담아도 빼요">빼 줘</button></div></article>`;
+async function walk(i, dir = 'fwd') {
+  const A = aisles(); const a = A[i]; const P = S[who];
+  const liked = () => Object.values(P).filter((x) => x === 'like').length;
+  await paint(`<div class="top"><span>${name(who)}의 장보기 · ${MC.esc(S.situation.label)}</span><span class="cartn" id="cn">담은 것 ${liked()}</span></div>
+    <section class="aisle"><div class="hd"><span class="n">${a.no}번 통로 · ${A.length}개 중</span><b>${MC.esc(a.item)}</b><q>${MC.esc(a.cards[0].questionText)}</q></div>
+      <div class="shelf" data-scrollx>${a.cards.map(tagHTML).join('')}</div></section>
+    <p class="lead" style="font-size:13.5px">마음에 드는 가격표를 집어요. 여러 개도, 하나도 안 집어도 괜찮아요. <a href="${MC.grQ(a.cards[0].questionSlug)}" target="_blank" rel="noopener">AI 답변 원문</a></p>
+    <div style="flex:1"></div>
+    <div class="foot"><div class="route">${A.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'now' : ''}"></i>`).join('')}</div>
+      <div class="row">${i ? '<button class="btn btn-line" id="prev">← 이전</button>' : '<span></span>'}<button class="btn btn-ink" id="next">${i === A.length - 1 ? '다 걸었어요' : '다음 통로 →'}</button></div></div>`, dir);
+  if (!MC.reduced) scr.querySelectorAll('.tag').forEach((t, k) => t.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: 80 + k * 60, easing: MC.ease.out, fill: 'backwards' }));
+  for (const t of scr.querySelectorAll('.tag')) {
+    const id = t.dataset.id; const sync = () => { t.classList.toggle('on', P[id] === 'like'); t.classList.toggle('veto', P[id] === 'veto'); t.querySelector('.take').setAttribute('aria-pressed', P[id] === 'like'); $('#cn').textContent = `담은 것 ${liked()}`; };
+    sync();
+    t.querySelector('.take').onclick = () => { P[id] = P[id] === 'like' ? 'pass' : 'like'; MC.buzz(8); sync();
+      if (P[id] === 'like' && !MC.reduced) t.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], { duration: 320, easing: MC.ease.spring }); };
+    t.querySelector('.nope').onclick = () => { if (P[id] !== 'veto' && Object.values(P).includes('veto')) { t.querySelector('.nope').textContent = '거부권은 1장'; return; } P[id] = P[id] === 'veto' ? 'pass' : 'veto'; MC.buzz([10, 40, 10]); sync(); };
+  }
+  $('#next').onclick = () => { MC.buzz(6); i === A.length - 1 ? (who === 'a' ? invite() : result()) : walk(i + 1); };
+  $('#prev') && ($('#prev').onclick = () => walk(i - 1, 'back'));
+}
+
+async function invite() {
+  const liked = Object.values(S.a).filter((x) => x === 'like').length;
+  await paint(`<div class="top" data-p><span>${MC.esc(S.situation.label)}</span><span>${MC.esc(S.week)} 주</span></div>
+    <h1 data-p>지수는 통로를 다 걸었어요</h1>
+    <p class="lead" data-p>가격표 ${liked}장을 집었어요. 도윤이 같은 통로를 걷고 나면 둘 다 집은 것만 불이 켜져요.</p>
+    <div class="map" data-p>${aisles().map((a) => `<div><span style="color:var(--sub)">${a.no}번 통로</span><b>${MC.esc(a.item)}</b></div>`).join('')}</div>
+    <span class="link" data-p>ai-jangbogi.workers.dev/p/k3x9qa72mt</span>
+    <div class="row" data-p><button class="btn btn-line">링크 복사</button><button class="btn btn-ink">도윤에게 보내기</button></div>
+    <div class="wait" data-p><i></i>도윤 · 아직 입장 전</div>
+    <div style="flex:1"></div>
+    <button class="demo" id="toB">시안 이동: 도윤이 받은 화면 보기 →</button>`);
+  rise(); $('#toB').onclick = landing;
+}
+async function landing() {
+  await paint(`<div class="top" data-p><span>AI 장보기 매칭</span><span>${MC.esc(S.week)} 주</span></div>
+    <button class="sign" aria-pressed="true" data-p style="cursor:default"><span class="no">↓</span><span><b>지수님이 같이 장 보자고 해요</b><small>${MC.esc(S.situation.label)} · 통로 ${aisles().length}개</small></span></button>
+    <p class="lead" data-p>지수님은 이미 다 걸었어요. 무엇을 집었는지는 도윤님도 다 걸은 뒤에 같이 보여요.</p>
+    <div class="map" data-p>${aisles().map((a) => `<div><span style="color:var(--sub)">${a.no}번 통로</span><b>${MC.esc(a.item)}</b></div>`).join('')}</div>
+    <div style="flex:1"></div>
+    <button class="btn btn-ink" id="go" data-p>통로 걷기 시작</button>
+    <p class="lead" style="text-align:center;font-size:13px" data-p>가입이나 설치 없이 이 링크에서 바로 골라요.</p>
+    <p class="src">${MC.src()}</p>`);
+  rise(); $('#go').onclick = () => { who = 'b'; walk(0); };
+}
+
+// 결과: 통로마다 둘 다 집은 가격표에만 불이 켜지고 바코드가 브랜드로 바뀐다
+async function result() {
+  const m = MC.match(); const both = new Set(m.both.map((c) => c.id));
+  const whoTag = (c) => S.a[c.id] === 'veto' || S.b[c.id] === 'veto' ? `${name(S.a[c.id] === 'veto' ? 'a' : 'b')} 거부권` : S.a[c.id] === 'like' ? '지수만' : S.b[c.id] === 'like' ? '도윤만' : '둘 다 안 집음';
+  await paint(`<div class="top"><span>${MC.esc(S.situation.label)} · 지수와 도윤</span><span>${MC.esc(S.week)} 주</span></div>
+    <p class="big">${m.both.length ? `둘 다 집은 가격표 ${m.both.length}장` : '겹친 가격표가 없어요'}</p>
+    <p class="lead">${m.both.length ? '불 켜진 가격표만 장보기 목록으로 가요. 브랜드도 이제 보여요.' : '흐린 가격표를 보고 얘기해 보세요.'}</p>
+    ${aisles().map((a) => `<section class="aisle lit"><div class="hd"><span class="n">${a.no}번 통로</span><b>${MC.esc(a.item)}</b></div><div class="shelf" data-scrollx>${a.cards.map((c0) => { const c = { ...c0, ...(S.reveal[c0.id] ?? {}) }; return both.has(c.id)
+      ? `<article class="tag both"><div class="lbl"><b>${c.aiCount}<small style="font-size:15px">/${c.aiTotal}</small></b><span>둘 다 집음</span></div><div class="bd"><span class="brand">${MC.esc(c.brand)}</span><p class="why" style="font-size:14.5px">${MC.masked(c.reason)}</p><span class="lk"><a href="${MC.grE(c.entitySlug)}" target="_blank" rel="noopener">GenRank 제품</a><a href="${MC.grQ(c.questionSlug)}" target="_blank" rel="noopener">AI 답변</a></span></div></article>`
+      : `<article class="tag"><div class="lbl"><b>${c.aiCount}<small style="font-size:15px">/${c.aiTotal}</small></b><span class="who">${whoTag(c)}</span></div><div class="bd"><span class="brand" style="font-size:15px">${MC.esc(c.brand)}</span></div></article>`; }).join('')}</div></section>`).join('')}
+    <div class="row"><button class="btn btn-line">지수에게 보내기</button><button class="btn btn-ink" id="memo" ${m.both.length ? '' : 'disabled'}>매장에서 쓰기</button></div>
+    <p class="src">${MC.src()}</p>`);
+  if (!MC.reduced) scr.querySelectorAll('.tag.both').forEach((t, k) => {
+    t.animate([{ boxShadow: '0 0 0 0 rgba(255,228,92,0)', filter: 'brightness(.85)' }, { boxShadow: '0 0 0 3px #FFE45C, 0 10px 26px rgba(20,23,28,.14)', filter: 'brightness(1)' }], { duration: 420, delay: 300 + k * 180, easing: MC.ease.out, fill: 'backwards' });
+    t.querySelector('.brand').animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 260, delay: 420 + k * 180, easing: MC.ease.out, fill: 'backwards' });
+    setTimeout(() => MC.buzz(6), 400 + k * 180);
+  });
+  $('#memo').onclick = () => store(0);
+}
+
+// 매장 모드: 지금 통로만 크게, 다 사면 다음 통로로 넘어간다(동선 순서)
+const bought = new Set();
+async function store(i, dir) {
+  const m = MC.match(); const A = aisles().map((a) => ({ ...a, list: m.both.filter((c) => c.item === a.item) })).filter((a) => a.list.length);
+  if (i >= A.length) return paint(`<div class="top"><span>${MC.esc(S.situation.label)}</span><span>지수·도윤</span></div><div class="checkout">다 담았어요. 계산대로 가요</div><p class="lead">둘이 고른 ${m.both.length}개를 모두 담았어요.</p><button class="btn btn-ink" id="back">처음으로</button><p class="src">${MC.src()}</p>`).then(() => { MC.buzz([12, 50, 12]); $('#back').onclick = () => { S.a = {}; S.b = {}; bought.clear(); home(); }; });
+  const a = A[i];
+  await paint(`<div class="top"><span>매장에서 · ${MC.esc(S.situation.label)}</span><span>도윤 화면에도 같이 표시</span></div>
+    <div class="route" aria-label="동선">${A.map((_, j) => `<i class="${j < i ? 'on' : j === i ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="now"><span class="n">지금 · ${a.no}번 통로</span><h2>${MC.esc(a.item)}</h2>
+      ${a.list.map((c) => `<button class="it ${bought.has(c.id) ? 'done' : ''}" data-id="${c.id}" role="checkbox" aria-checked="${bought.has(c.id)}"><span><b>${MC.esc(c.brand)}</b><small>AI ${c.aiCount}/${c.aiTotal} 추천</small></span><span class="ck"></span></button>`).join('')}</div>
+    ${A.length > i + 1 ? `<div class="later"><span class="lead" style="font-size:13px">다음 통로</span>${A.slice(i + 1).map((x) => `<div class="row2"><span>${x.no}번 · ${MC.esc(x.item)}</span><span>${x.list.length}개</span></div>`).join('')}</div>` : ''}
+    <div style="flex:1"></div>
+    <div class="row"><button class="btn btn-line" id="prev" ${i ? '' : 'disabled'}>← 이전 통로</button><button class="btn btn-ink" id="skip">다음 통로</button></div>
+    <p class="src">${MC.src()}</p>`, dir);
+  scr.querySelectorAll('.it').forEach((b) => b.onclick = async () => {
+    const on = !bought.has(b.dataset.id); on ? bought.add(b.dataset.id) : bought.delete(b.dataset.id);
+    b.classList.toggle('done', on); b.setAttribute('aria-checked', on); MC.buzz(on ? 8 : 4);
+    if (on && a.list.every((c) => bought.has(c.id))) { await MC.sleep(MC.dur(380)); store(i + 1); }
+  });
+  $('#skip').onclick = () => store(i + 1); $('#prev').onclick = () => store(i - 1, 'back');
+}
+
+home().catch((e) => { scr.innerHTML = `<p class="lead">${MC.esc(e.message)}</p>`; });
+const click = (s) => { const el = $(s); if (!el) throw new Error(`${s} 없음`); el.click(); };
+const walkAll = async (pat) => { for (let k = 0; k < 4; k++) { const tags = document.querySelectorAll('.tag .take'); tags.forEach((t, j) => { if (pat[(k * 2 + j) % pat.length] === 'y') t.click(); }); if (k === 1) document.querySelector('.tag:not(.on) .nope')?.click(); await MC.sleep(300); MC.check(`${who === 'a' ? '지수' : '도윤'} ${k + 1}번 통로`); click('#next'); await MC.sleep(MC.reduced ? 100 : 700); } };
+setTimeout(() => MC.run([
+  ['첫 화면', async () => {}], ['상황 바꾸기', async () => click('.sign[data-s="weekly"]')], ['걷기 시작', async () => click('#go')],
+  ['보내는 사람 통로', async () => walkAll('yyny')], ['초대 화면', async () => {}], ['받은 사람 첫 화면', async () => click('#toB')],
+  ['받은 사람 걷기 시작', async () => click('#go')], ['받은 사람 통로', async () => walkAll('yyyn')], ['결과', async () => MC.sleep(1500)],
+  ['매장 모드', async () => click('#memo')], ['모두 사기', async () => { for (let k = 0; k < 8; k++) { const b = document.querySelector('.it:not(.done)'); if (!b) break; b.click(); await MC.sleep(700); } }],
+]), 1500);
+</script>
+</body>
+</html>
