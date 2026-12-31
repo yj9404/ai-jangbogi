@@ -71,11 +71,11 @@ async function refresh(env) {
     const res = await gr(key, '/questions/results', { slugs: QUESTION_SLUGS.join(',') });
     const results = {};
     for (const r of res.results ?? []) results[r.question?.slug] = r;
-    const ds = buildDataset(results, { week });
+    const ds = buildDataset(results, { week: Object.values(results)[0]?.week_start ?? week });
     if (ds.candidates.length < 8) throw new Error(`후보가 ${ds.candidates.length}장뿐이라 저장하지 않음 (${ds.skipped.join('; ')})`);
-    await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(week, Date.now(), JSON.stringify(ds)).run();
+    await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(ds.week, Date.now(), JSON.stringify(ds)).run();
     await db.prepare('DELETE FROM datasets WHERE week NOT IN (SELECT week FROM datasets ORDER BY week DESC LIMIT 4)').run();
-    const summary = { status: 'updated', week, at: new Date().toISOString(), cards: ds.candidates.length, skipped: ds.skipped, missing: res.missing ?? [] };
+    const summary = { status: "updated", week: ds.week, at: new Date().toISOString(), cards: ds.candidates.length, skipped: ds.skipped, missing: res.missing ?? [] };
     await setMeta(db, 'last_result', JSON.stringify(summary));
     memo.at = 0; memo.latest = null;
     return summary;
@@ -102,6 +102,9 @@ async function api(req, env, url) {
     try { if (env.DB) last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'last_result'").first())?.v ?? 'null'); } catch {}
     return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
   }
+
+  // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.
+  if (m === 'POST' && parts[1] === 'refresh') return json(await refresh(env));
 
   if (m === 'GET' && parts[1] === 'situations') {
     const ds = await getDataset(env);
