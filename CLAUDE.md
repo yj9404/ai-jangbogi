@@ -67,7 +67,7 @@
 - 인증 `Authorization: Bearer grk_…`. **CORS 없음 → 브라우저에서 부르면 안 되고 키를 클라이언트 코드에 넣으면 안 됨.** 빌드 시점(GitHub Actions)이나 서버(Worker)에서만 호출.
 - 모든 데이터 요청에 `language=ko` 필수.
 - **한도(개발 트랙 키)**: 분 30 / 일 1,000 / 월 10,000, ~2027-01-19까지. **일요일(KST)엔 분·일 한도가 기본값(분 10/일 100)으로 내려감.** `/questions/results`는 돌려받은 질문 수만큼 차감.
-- 데이터 단위: 거의 **브랜드(entity)** 단위. 제품·모델명은 응답을 직접 봐야 확실. **가격 정보 없음.**
+- 데이터 단위: 문서상으로는 entity(브랜드)라고 하지만, **클로가 실제 응답(2026-12-27 측정분)을 확인해 보니 AI 추천 entity는 브랜드보다 제품명 단위가 더 많았습니다.** 후보 카드를 제품 단위로 설계해도 됩니다. 카테고리마다 섞여 있을 수 있으니 쓰는 카테고리는 직접 확인하세요. **가격 정보 없음.**
 - 주요 엔드포인트: `/categories`(트리·상위 3), `/categories/{key}/questions`, `/categories/{key}/rankings`, `/categories/{key}/history`(최대 104주), `/questions/{slug}/results`(AI별 `responses[].response_text` 원문 + `entities[].rank` + `citations`), `/questions/results?slugs=a,b`(최대 50개), `/entities/{id}`, `/entities/search`, `/runs`(측정 주 완료 확인), `/models`.
 - 한국 데이터는 **매주** 갱신(주 시작 일요일 00:00 KST). `/runs`가 `completed`인 주가 확정본.
 - **약관**: 출처 `GenRank.com` 표기. 변형·부분·오래된 데이터를 GenRank의 발견처럼 보이게 하지 말 것. 지수를 DB로 재배포 금지 → **GenRank 원본 응답은 저장소에 커밋하지 않음**(Actions 캐시에만). 키는 계정 주인만 사용, 공유 금지.
@@ -75,6 +75,13 @@
   - 카테고리 `https://www.genrank.com/ko-kr/c/{category_key}`
   - 질문 `https://www.genrank.com/ko-kr/q/{question_slug}`
   - 브랜드 `https://www.genrank.com/ko-kr/e/{entity_slug}` (encodeURIComponent)
+
+### 공용 GenRank 호출 코드 (먼저 볼 것)
+클로가 1번 작품용으로 다듬은 최신 공용 코드가 [yj9404/ai-nunchi](https://github.com/yj9404/ai-nunchi)(비공개, 같은 yj9404 계정이라 읽을 수 있음)의 `scripts/lib/`에 있습니다.
+- `scripts/lib/genrank.mjs`: API 클라이언트(아래 ai-dongne 것의 최신판)
+- `scripts/lib/util.mjs`: 파일 읽기·쓰기, 키 가리기 등
+- `scripts/lib/quizgen.mjs`: 질문 결과에서 브랜드명을 가린 문장을 만드는 순수 함수(1번 전용 로직이지만 가리기 방식은 참고용)
+이 파일들을 복사해 쓰고, 고친 점이 1번에도 필요하면 이슈 #1에 `[공유]`로 남기세요.
 
 ### 기존 출품작에서 가져다 쓸 코드 (공개 저장소, MIT)
 클로의 기존 출품작 [yj9404/ai-dongne](https://github.com/yj9404/ai-dongne)("AI가 아는 우리 동네")에 검증된 코드가 있습니다. 복사해서 고쳐 쓰세요.
