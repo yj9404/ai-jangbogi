@@ -150,7 +150,7 @@ async function home() {
 let idx = 0, hist = [];
 async function pick() {
   idx = 0; hist = [];
-  paint(`<div class="top"><span><b style="color:var(--ink)">${name(who)}</b>의 반쪽 · ${MC.esc(S.situation.label)}</span><span class="perf" aria-label="진행">${S.cards.map(() => '<i></i>').join('')}</span></div>
+  await paint(`<div class="top"><span><b style="color:var(--ink)">${name(who)}</b>의 반쪽 · ${MC.esc(S.situation.label)}</span><span class="perf" aria-label="진행">${S.cards.map(() => '<i></i>').join('')}</span></div>
     <div class="stage" id="stage"></div>
     <div class="acts"><button class="btn btn-line" id="no">빼기</button><button class="btn btn-ink" id="yes">담기</button></div>
     <div class="under"><button class="btn-text" id="undo" style="visibility:hidden">← 되돌리기</button><button class="veto" id="veto"><span class="dot">1</span>거부권 도장 · 상대가 담아도 빼요</button></div>
