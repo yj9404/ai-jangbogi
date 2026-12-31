@@ -19,7 +19,7 @@ export function buildDataset(results, { week, sample = false } = {}) {
       const by = new Map();
       for (const r of ok) {
         for (const e of r.entities ?? []) {
-          if (e.role && e.role !== 'recommended') continue;
+          if (e.role && /neg|avoid|warn|not_rec/i.test(e.role)) continue; // 실제 role 값은 점검 결과를 보고 정함
           const b = by.get(e.id) ?? { e, ais: new Set(), ranks: [], reasons: [] };
           b.ais.add(r.model_id);
           b.ranks.push(e.rank ?? 9);
