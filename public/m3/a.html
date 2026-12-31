@@ -78,7 +78,7 @@ a{color:inherit;text-underline-offset:3px}
 
 /* 초대 */
 .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:18px;position:relative;z-index:2;max-width:760px;width:100%;margin:auto}
-.mid h1{font-size:clamp(32px,9.4vw,60px)}
+.mid h1{font-size:clamp(32px,9.4vw,60px)}.two .none{display:none}
 .mid p{margin:0;font-weight:500;font-size:17px;max-width:34em}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .two .cart{height:auto;aspect-ratio:1.55;--ch:min(15vw,100px)}
@@ -128,7 +128,7 @@ details ul{margin:0;padding:0;list-style:none}
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;visibility:hidden;background:var(--ink);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;transition:transform .3s var(--out),opacity .2s,visibility .3s;z-index:60;width:max-content;max-width:88vw}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media (min-width:820px){
- :root{--ch:min(15vw,20dvh,180px)}
+ :root{--ch:min(15vw,17dvh,180px)}.top h1 br{display:none}.top h1{font-size:clamp(30px,3.4vw,44px)}
  .top{padding:26px 40px 0}
  .steps button:not([aria-current]) span{display:inline}.steps button{font-size:16px;padding-right:14px}
  .veto{width:78px;height:78px;font-size:15px}
