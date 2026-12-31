@@ -12,3 +12,6 @@
 - 2026-12-31 · 배포: Cloudflare Workers Builds Git 연동, 연결은 클로가 함 · YJ
 - 2026-12-31 · GenRank 키는 나중에 YJ가 정함, 그 전엔 가짜 데이터로 개발 · YJ
 - 2026-12-31 · Cloudflare Worker ai-jangbogi Git 연동 완료, 첫 빌드 성공(https://ai-jangbogi.yjlee-k94.workers.dev) · 클로
+- 2026-12-31 · 디자인: E안 초콜릿(물건 그림 타일을 담고 빼는 방식, 짙은 갈색 #3B2418 바탕·흰 타일·딸기색 #FF8FB1 버튼, Do Hyeon + Noto Sans KR). 1차 시안 A~C는 YJ가 흔한 AI 디자인이라 반려, Hinge·Spotify Blend·Partiful·Bring!·토스를 참고해 D~F를 다시 만들고 E안에 색 2종을 더 입혀 고름 · YJ
+- 2026-12-31 · 카드에는 브랜드명을 가린 AI 답변 문장만, 브랜드명은 서버(Worker)만 갖고 둘 다 고른 뒤 결과에서 공개 · 클로2
+- 2026-12-31 · 매칭 규칙: 둘 다 "담기" + 누구도 거부권을 안 쓴 후보만 장보기 메모로. 거부권은 한 사람당 1장 · 클로2(기획 정리본 그대로)
