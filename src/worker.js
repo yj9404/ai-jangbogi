@@ -3,7 +3,7 @@
 // D1에 아직 없으면 빌드 때 구운 대체 데이터(src/generated/candidates.json, 지금은 가짜)를 쓴다.
 import bundled from './generated/candidates.json';
 import { cleanPicks, match, virtualPicks } from './match.js';
-import { buildDataset } from './build.js';
+import { buildDataset, VERSION } from './build.js';
 import { BY_QUESTION, GROUPS, ITEM, ITEMS, MAX_ITEMS, PRESETS, spread } from './items.js';
 import { gr } from './genrank.js';
 import { withMeta, homeMeta, presetMeta, itemPage, sitemap } from './pages.js';
@@ -151,7 +151,10 @@ async function refresh(env) {
   const row = await db.prepare('SELECT week, json FROM datasets ORDER BY week DESC LIMIT 1').first();
   const cur = row ? modern(JSON.parse(row.json)) : null;
   const thisWeek = !!cur && cur.week >= lastSundayKST();
+  if (cur && cur.v !== VERSION) cur.tried = []; // 카드 만드는 방식이 바뀌었으면 다시 받는다(그동안은 있던 카드를 그대로 쓴다)
   const missing = spread(ITEMS.filter((i) => !thisWeek || !cur.tried.includes(i.key)));
+  const shown = new Set(cur?.candidates.map((c) => c.key));
+  missing.sort((a, b) => shown.has(a.key) - shown.has(b.key)); // 아직 카드가 없는 품목부터
   if (!missing.length) return { status: 'fresh', week: cur.week };
   const now = Date.now(), nextTry = Number((await db.prepare("SELECT v FROM meta WHERE k = 'next_try'").first())?.v ?? 0);
   if (now < nextTry) return { status: 'throttled', week: cur?.week, missing: missing.length, nextTry: new Date(nextTry).toISOString() };
@@ -178,8 +181,10 @@ async function refresh(env) {
     if (!thisWeek && add.candidates.length < 8) throw new Error(`카드가 ${add.candidates.length}장뿐이라 저장하지 않음 (${add.skipped.join('; ')})`);
     // 물어봤는데 결과가 없는 품목도 이번 주에는 다시 묻지 않는다.
     const tried = asked.map((i) => i.key);
+    const n = (list, k) => list.filter((c) => c.key === k).length;
+    const fresh = new Set(tried.filter((k) => n(add.candidates, k) >= Math.min(2, n(cur?.candidates ?? [], k)))); // 새로 만든 카드가 모자라면 있던 카드를 둔다
     const ds = thisWeek
-      ? { ...cur, builtAt: add.builtAt, tried: [...cur.tried, ...tried], candidates: [...cur.candidates, ...add.candidates], skipped: [...cur.skipped, ...add.skipped] }
+      ? { ...cur, v: VERSION, builtAt: add.builtAt, tried: [...cur.tried, ...tried], candidates: [...cur.candidates.filter((c) => !fresh.has(c.key)), ...add.candidates.filter((c) => fresh.has(c.key))], skipped: [...cur.skipped, ...add.skipped] }
       : { ...add, tried };
     await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(week, now, JSON.stringify(ds)).run();
     await db.prepare('DELETE FROM datasets WHERE week NOT IN (SELECT week FROM datasets ORDER BY week DESC LIMIT 4)').run();
@@ -219,7 +224,7 @@ async function api(req, env, url) {
     const ds = await getDataset(env);
     let last = null;
     try { if (env.DB) last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'last_result'").first())?.v ?? 'null'); } catch {}
-    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
+    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => ds.data.v !== VERSION || !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
   }
 
   // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.

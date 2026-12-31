@@ -55,14 +55,14 @@ test('이번 주에 못 받은 품목만 남은 한도만큼 보태고, 다 받�
   const again = () => env.DB.prepare("DELETE FROM meta WHERE k = 'next_try'").run();
   await again(); left = 10;
   const a = await call('/api/refresh', {});
-  assert.equal(a.status, 'updated'); assert.equal(a.added.length, 10); assert.equal(a.left, ITEMS.length - 11);
+  assert.equal(a.status, 'updated'); assert.equal(a.added.length, 10); assert.equal(a.left, ITEMS.length - 10);
+  assert.equal((await call('/api/cards')).items.length, 11); // 새 방식으로 못 받은 라면은 있던 카드를 그대로 쓴다
   assert.equal((await call('/api/refresh', {})).status, 'throttled');
   await again(); left = 90;
   const b = await call('/api/refresh', {});
-  assert.equal(b.left, 0); assert.equal(left, 90 - (ITEMS.length - 11));
+  assert.equal(b.left, 0); assert.equal(left, 90 - (ITEMS.length - 10));
   assert.equal((await call('/api/refresh', {})).status, 'fresh');
-  assert.equal(new Set(asked.flat()).size, ITEMS.length - 1);
-  assert.ok(!asked.flat().includes('food-instant-best-spicy-ramen'));
+  assert.equal(new Set(asked.flat()).size, ITEMS.length);
 });
 
 test('고른 품목으로 둘이 같은 쪽지를 받고, 결과 전에는 브랜드가 나가지 않는다', async () => {
