@@ -78,7 +78,7 @@ a{color:inherit;text-underline-offset:3px}
 
 /* 초대 */
 .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:18px;position:relative;z-index:2;max-width:760px;width:100%;margin:auto}
-.mid h1{font-size:clamp(32px,9.4vw,60px)}.two .none{display:none}
+.mid h1{font-size:clamp(32px,9.4vw,60px)}.two .none{display:none}.two .wh{transform:translateY(-19%)}
 .mid p{margin:0;font-weight:500;font-size:17px;max-width:34em}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .two .cart{height:auto;aspect-ratio:1.55;--ch:min(21vw,100px)}
@@ -160,7 +160,7 @@ function guy(c,o={}){const s=`stroke="${I}" stroke-width="4" stroke-linejoin="ro
  <g><circle cx="48" cy="74" r="5" fill="${I}"/><circle cx="72" cy="74" r="5" fill="${I}"/><path d="M50 84q10 11 20 0z" fill="#fff" ${s} stroke-width="3"/></g>
  ${o.open?'':`<g class="bagg"><path d="M25 8h70l8 88-6 5-7-5-7 5-8-5-7 5-8-5-8 5-7-5-8 5-7-5-7 5-6-5z" fill="#D9A05B" ${s}/><path d="M82 8h13l8 88-6 5-7-5z" fill="#B97E3D" ${s}/><path d="M25 8l10 9h50l10-9" fill="none" ${s} stroke-width="3"/>
  <g class="lid"><ellipse cx="43" cy="52" rx="11" ry="12.5" fill="#fff" ${s}/><ellipse cx="68" cy="52" rx="11" ry="12.5" fill="#fff" ${s}/><g class="pu"><circle cx="43" cy="53" r="5.5" fill="${I}"/><circle cx="68" cy="53" r="5.5" fill="${I}"/></g></g><path d="${MOUTH[c.v]}" transform="translate(-4 0)" fill="none" ${s}/>${o.x?`<g transform="rotate(-9 60 50)"><path d="M34 26l52 52M86 26L34 78" stroke="#FF4F37" stroke-width="13" stroke-linecap="round"/></g>`:''}</g>`}</svg>`}
-const CART=(n)=>`<svg class="front" viewBox="0 0 620 160" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${I}" stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"><path d="M4 26h40l14 14 32 76h460l44-76H58z" fill="#ffffff70"/><path d="M78 64h488M84 90h468M160 40l14 76M260 40l6 76M360 40l-2 76M460 40l-12 76" stroke-width="4"/></g></svg><svg class="front" viewBox="0 0 620 160" aria-hidden="true"><g fill="#fff" stroke="${I}" stroke-width="7"><circle cx="150" cy="142" r="13"/><circle cx="490" cy="142" r="13"/></g></svg>`;
+const CART=(n)=>`<svg class="front" viewBox="0 0 620 160" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="${I}" stroke-width="6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"><path d="M4 26h40l14 14 32 76h460l44-76H58z" fill="#ffffff70"/><path d="M78 64h488M84 90h468M160 40l14 76M260 40l6 76M360 40l-2 76M460 40l-12 76" stroke-width="4"/></g></svg><svg class="front wh" viewBox="0 0 620 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="#fff" stroke="${I}" stroke-width="7"><circle cx="150" cy="142" r="13"/><circle cx="490" cy="142" r="13"/></g></svg>`;
 const S={round:0,on:0,mine:{},open:{},done:{},scene:'pick'};
 const round=()=>M.cards.filter(c=>c.item===S.round);
 const picked=()=>M.cards.filter(c=>S.mine[c.id]===1);
