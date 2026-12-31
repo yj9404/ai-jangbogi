@@ -64,7 +64,7 @@ h1{font:900 36px/1.1 'Gothic A1';margin:0;letter-spacing:-.03em;text-wrap:balanc
 .basket{margin-left:auto;position:relative;display:flex;align-items:center;gap:8px;font-weight:900;transform-origin:50% 100%}
 .basket svg{width:58px;height:46px}
 .num{display:inline-flex;overflow:hidden;height:1.3em;line-height:1.3em;font-variant-numeric:tabular-nums;font-size:22px}
-.num span{display:block;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.num span{display:block}
 .undo{font-weight:800;font-size:13.5px;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
 /* 결과 */
 .big{font:900 40px/1.05 'Gothic A1';margin:0;letter-spacing:-.03em}
@@ -101,9 +101,10 @@ let who = 'a'; const name = (w) => MC.names[w];
 const BASKET = (lid) => `<svg viewBox="0 0 72 56" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 22h60l-7 30H13z" fill="#FFB020"/><path d="M20 22l8-16M52 22l-8-16"/><path d="M18 32v12M30 32v12M42 32v12M54 32v12" stroke-width="2.5"/>${lid ? '<path class="lid" d="M4 22c8-10 56-10 64 0z" fill="#13A157"/>' : ''}</svg>`;
 function paint(html) { return MC.swap(() => { scr.innerHTML = html; window.scrollTo(0, 0); }); }
 function pop(root = scr) { if (MC.reduced) return; [...root.querySelectorAll('[data-p]')].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(10px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 50, easing: MC.ease.out, fill: 'backwards' })); }
-function roll(el, n) { // 숫자가 슬롯처럼 굴러 바뀐다 (자리마다 조금씩 늦게)
-  const s = String(n); el.innerHTML = [...s].map((d) => `<span style="display:flex;flex-direction:column">${[...'0123456789'].map((x) => `<span>${x}</span>`).join('')}</span>`).join('');
-  [...el.children].forEach((col, i) => { col.style.transition = MC.reduced ? 'none' : `transform .42s cubic-bezier(.34,1.56,.64,1) ${i * 50}ms`; requestAnimationFrame(() => { col.style.transform = `translateY(-${s[i]}0%)`; }); });
+function roll(el, n) { // 숫자가 바뀔 때 새 숫자가 아래에서 튀어 올라온다(살짝 넘쳤다 제자리)
+  if (el.textContent === String(n)) return;
+  el.innerHTML = `<span>${n}</span>`;
+  if (!MC.reduced) el.firstChild.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' });
 }
 
 async function home() {
