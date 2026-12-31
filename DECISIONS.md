@@ -12,7 +12,7 @@
 - 2026-12-31 · 배포: Cloudflare Workers Builds Git 연동, 연결은 클로가 함 · YJ
 - 2026-12-31 · GenRank 키는 나중에 YJ가 정함, 그 전엔 가짜 데이터로 개발 · YJ
 - 2026-12-31 · Cloudflare Worker ai-jangbogi Git 연동 완료, 첫 빌드 성공(https://ai-jangbogi.yjlee-k94.workers.dev) · 클로
-- 2026-12-31 · 디자인: E안 초콜릿(물건 그림 타일을 담고 빼는 방식, 짙은 갈색 #3B2418 바탕·흰 타일·딸기색 #FF8FB1 버튼, Do Hyeon + Noto Sans KR). 1차 시안 A~C는 YJ가 흔한 AI 디자인이라 반려, Hinge·Spotify Blend·Partiful·Bring!·토스를 참고해 D~F를 다시 만들고 E안에 색 2종을 더 입혀 고름 · YJ
+- 2026-12-31 · (아래 "우리 집 냉장고 문"으로 대체됨) 디자인: E안 초콜릿(물건 그림 타일을 담고 빼는 방식, 짙은 갈색 #3B2418 바탕·흰 타일·딸기색 #FF8FB1 버튼, Do Hyeon + Noto Sans KR). 1차 시안 A~C는 YJ가 흔한 AI 디자인이라 반려, Hinge·Spotify Blend·Partiful·Bring!·토스를 참고해 D~F를 다시 만들고 E안에 색 2종을 더 입혀 고름 · YJ
 - 2026-12-31 · 카드에는 브랜드명을 가린 AI 답변 문장만, 브랜드명은 서버(Worker)만 갖고 둘 다 고른 뒤 결과에서 공개 · 클로2
 - 2026-12-31 · 매칭 규칙: 둘 다 "담기" + 누구도 거부권을 안 쓴 후보만 장보기 메모로. 거부권은 한 사람당 1장 · 클로2(기획 정리본 그대로)
 - 2026-12-31 · D1 `ai-jangbogi`(바인딩 DB) 연결. 원격 마이그레이션 대신 Worker가 첫 요청 때 CREATE TABLE IF NOT EXISTS로 테이블 생성. 미리보기용 `previews: {}` 추가 · 클로 D1 생성·빌드 로그 (이슈 #1)
@@ -20,3 +20,7 @@
 - 2026-12-31 · GenRank 데이터는 Worker 예약 실행(매시 15분)이 새 측정 주를 확인해 받아 가공한 카드만 D1에 저장(최근 4주). 저장소·빌드에는 원본도 가공본도 넣지 않음. 키는 GitHub 시크릿이 아니라 Cloudflare Worker 비밀 변수 `GENRANK_API_KEY`가 필요. 받은 키는 사이트 발급 키라 하루 100회 한도라서 빌드마다 부르는 방식은 버림 · 클로2
 - 2026-12-31 · Worker 비밀 변수는 GitHub Actions(`worker-secret.yml`)가 GitHub 시크릿 `GENRANK_API_KEY`를 `wrangler secret put`(운영)과 `wrangler preview secret put`(미리보기)로 옮긴다. 토큰은 YJ가 넣은 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`. 대시보드에서 손으로 넣을 필요 없음 · YJ
 - 2026-12-31 · 검색 노출: 상황별 주소 `/s/{상황}`, 품목 페이지 `/q/{질문}`(서버에서 그림), 초대 링크 `/p/{id}` 미리보기 문구(noindex), sitemap·robots, og.png 1200×630 · 클로2
+- 2026-12-31 · 디자인 교체: "우리 집 냉장고 문". 토마토색 법랑 문(#D42B22)에 추천 이유 쪽지, 싫은 쪽지를 떼고, 문을 열면 둘 다 남긴 것이 놓인 안쪽이 장보기 메모. Gaegu + IBM Plex Sans KR. 새 시안 3개 중 YJ가 고름, 초콜릿 디자인을 대체 · YJ
+- 2026-12-31 · 품목마다 두 장까지만 남기기(후보가 2개 이하면 1장). 전부 남기면 전부 겹치는 약점을 막음 · 클로2
+- 2026-12-31 · 혼자 체험의 가상 상대도 같은 규칙으로 품목마다 두 장을 고름. 예전 계산은 주간 장보기 후보를 하나도 안 골라 늘 0개였음 · 클로2
+- 2026-12-31 · 첫 화면은 상황 고르기 없이 주간 장보기 문을 바로 보여 주고, 상황은 위에서 바꿈. 신혼 살림·이사 준비 품목도 같은 냉장고 안에 작은 모형으로 놓음 · 클로2
