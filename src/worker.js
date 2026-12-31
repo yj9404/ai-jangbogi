@@ -34,20 +34,18 @@ async function getDataset(env, week, need) {
   const hit = week && memo.weeks.get(week);
   if (hit && !String(need ?? '').split(',').some((k) => ITEM.has(k) && !hit.byKey.has(k))) return hit;
   if (!week && memo.latest && Date.now() - memo.at < 5 * 60e3) return memo.latest;
-  try {
-    await ensureSchema(env.DB);
-    const row = week
-      ? await env.DB.prepare('SELECT week, json FROM datasets WHERE week = ?').bind(week).first()
-      : await env.DB.prepare('SELECT week, json FROM datasets ORDER BY week DESC LIMIT 1').first();
-    if (row) {
-      const ds = wrap(JSON.parse(row.json), 'genrank');
-      memo.weeks.set(row.week, ds);
-      if (!week) { memo.latest = ds; memo.at = Date.now(); }
-      return ds;
-    }
-  } catch (e) { memo.error = String(e?.message ?? e).slice(0, 200); console.error('dataset', e); }
-  if (!week) { memo.latest = BUNDLED; memo.at = Date.now(); }
-  return week ? (bundled.week === week ? BUNDLED : await getDataset(env)) : BUNDLED;
+  const read = () => (week
+    ? env.DB.prepare('SELECT week, json FROM datasets WHERE week = ?').bind(week)
+    : env.DB.prepare('SELECT week, json FROM datasets ORDER BY week DESC LIMIT 1')).first();
+  // 배포 직후 첫 요청이 가끔 실패해서 한 번 더 읽는다. 그래도 안 되면 가짜 데이터로 때우지 않고 오류 화면을 보인다.
+  const row = await read().catch(async (e) => { console.error('dataset', e); await ensureSchema(env.DB); return read(); });
+  if (row) {
+    const ds = wrap(JSON.parse(row.json), 'genrank');
+    memo.weeks.set(row.week, ds);
+    if (!week) { memo.latest = ds; memo.at = Date.now(); }
+    return ds;
+  }
+  return week && bundled.week !== week ? getDataset(env) : BUNDLED;
 }
 
 export default {
@@ -90,7 +88,8 @@ async function pages(req, env, url) {
   };
   if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /p/\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (p === '/sitemap.xml') return new Response(sitemap(await getDataset(env), origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
-  if (p === '/') return withMeta(await app(allCards(await getDataset(env))), { ...homeMeta(), url: `${origin}/`, image });
+  // 카드를 못 읽으면 앱이 /api/cards를 다시 불러 오류 화면과 [다시 시도]를 보인다.
+  if (p === '/') return withMeta(await app(await getDataset(env).then(allCards).catch(() => null)), { ...homeMeta(), url: `${origin}/`, image });
   let m = p.match(/^\/s\/([a-z]+)$/);
   if (m) {
     const ds = await getDataset(env);
@@ -218,10 +217,9 @@ async function api(req, env, url) {
 
   if (m === 'GET' && parts[1] === 'status') {
     const ds = await getDataset(env);
-    let last = null, weeks = null;
-    try { if (env.DB) weeks = (await env.DB.prepare('SELECT week, built_at, length(json) AS bytes FROM datasets').all()).results; } catch {}
+    let last = null;
     try { if (env.DB) last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'last_result'").first())?.v ?? 'null'); } catch {}
-    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last, weeks, error: memo.error });
+    return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
   }
 
   // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.
