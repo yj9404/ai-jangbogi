@@ -46,6 +46,7 @@ async function api(req, env, url) {
   if (parts[1] === 'pairs') {
     const db = env.DB;
     if (!db) throw new HttpError(503, 'no_db', '둘이 고르기는 준비 중이에요. 지금은 혼자 해 보기로 먼저 써 보세요.');
+    await ensureSchema(db);
     if (m === 'POST' && parts.length === 2) {
       const body = await readBody(req);
       const s = situation(body.s);
@@ -89,6 +90,18 @@ async function api(req, env, url) {
     }
   }
   throw new HttpError(404, 'not_found', '없는 주소예요.');
+}
+
+// 원격 D1에 마이그레이션을 따로 돌리지 않아도 되게, Worker가 처음 한 번 테이블을 만든다.
+// migrations/0001_init.sql과 같은 내용이다.
+let schemaReady = null;
+function ensureSchema(db) {
+  schemaReady ??= db.prepare(`CREATE TABLE IF NOT EXISTS pairs (
+    id TEXT PRIMARY KEY, situation TEXT NOT NULL, week TEXT NOT NULL, created_at INTEGER NOT NULL,
+    a_token TEXT NOT NULL, a_name TEXT NOT NULL DEFAULT '', a_picks TEXT,
+    b_token TEXT, b_name TEXT NOT NULL DEFAULT '', b_picks TEXT, checks TEXT NOT NULL DEFAULT '{}')`).run()
+    .catch((e) => { schemaReady = null; throw e; });
+  return schemaReady;
 }
 
 function pairView(row, seat) {
