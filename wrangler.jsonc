@@ -3,5 +3,7 @@
   // 배포는 Cloudflare Workers Builds(Git 연동)가 main push 때 `npx wrangler deploy`로 한다.
   "name": "ai-jangbogi",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  // 다른 브랜치 미리보기(wrangler preview)용
+  "previews": {}
 }

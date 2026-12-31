@@ -8,3 +8,4 @@ src/generated/
 .env.*
 .dev.vars
 *.log
+public/m3/data.js
