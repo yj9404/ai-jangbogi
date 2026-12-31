@@ -84,6 +84,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .slot:nth-child(2) .blank{animation-delay:.15s}.slot:nth-child(3) .blank{animation-delay:.3s}.slot:nth-child(4) .blank{animation-delay:.45s}
 @keyframes br{to{opacity:.5}}
 .only{align-items:center;justify-content:center;gap:26px;padding:24px 20px}
+.pick.only .src{padding:0;text-align:center}
 .only .card{transform:rotate(-1.2deg)}
 /* 부엌 */
 .room{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(#0000 calc(100% - 25dvh),#8C6A4F calc(100% - 25dvh)),#F6C9B7;color:var(--ink)}
