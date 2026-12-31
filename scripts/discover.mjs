@@ -13,46 +13,40 @@ const say = (title, lines) => {
   console.log(`::notice title=${title}::${text.replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A')}`);
 };
 
-const runs = await g.runs({ scope: 'national', weeks: 3 });
-say('runs', (runs.runs ?? []).map((r) => `${r.week_start} ${r.status} ${r.questions_completed}/${r.questions_total}`));
-
-const cats = (await g.categories({ limit: 1000 })).categories ?? [];
-const WORDS = ['냉장고', '세탁기', '건조기', '매트리스', '침대', '프라이팬', '냄비', '정수기', '청소기', '공기청정기', '식기세척기', '밥솥', '전자레인지', '에어프라이어', '커피', '라면', '우유', '생수', '세제', '휴지', '키친타월', '물티슈', '샴푸', '치약', '가전', '주방', '생활용품', '식품', '침구', '가구', '소파', '이사', '마트'];
-const hit = cats.filter((c) => WORDS.some((w) => (c.name_ko ?? '').includes(w)));
-say(`categories total=${cats.length} matched=${hit.length}`, hit.slice(0, 60).map((c) => `${c.key} | ${c.name_ko} | L${c.level} ${c.geo_mode} | q=${c.questions} b=${c.brands} | ${(c.leaders ?? []).map((l) => l.name).join(', ')}`));
-
-// 전국 질문이 있는 잎 카테고리 위주로 12개만 질문을 본다.
-const pickCats = hit.filter((c) => c.questions > 0 && c.geo_mode === 'country').sort((a, b) => b.level - a.level).slice(0, 12);
+// 1회차(12/31)에 카테고리 목록은 확인했다. 이번엔 상황별 후보 카테고리의 질문과 대표 질문 결과만 본다.
+const CATS = ['products-home-appliances-major', 'products-home-mattresses', 'products-home-bedding', 'products-home-appliances-small',
+  'products-home-water-purifiers', 'products-home-vacuums', 'products-home-air', 'services-logistics',
+  'products-food-instant', 'products-home-cleaning', 'products-food-water', 'products-home-paper'];
+const qLines = [];
 const chosen = [];
-for (const c of pickCats) {
+for (const key of CATS) {
   try {
-    const q = await g.categoryQuestions(c.key, { limit: 5 });
+    const q = await g.categoryQuestions(key, { limit: 30 });
     const qs = (q.questions ?? []).filter((x) => x.status === 'active');
-    say(`questions ${c.key}`, qs.map((x) => `${x.slug} | ${x.text} | ${x.intent} | pub=${x.gate?.published} ent=${x.gate?.entities} w=${x.weeks_measured}`));
-    const best = qs.find((x) => x.gate?.published) ?? qs[0];
-    if (best) chosen.push({ cat: c, q: best });
-  } catch (e) { say(`questions ${c.key} 실패`, [e.message]); }
+    qLines.push(`[${key}] ${qs.length}개`);
+    for (const x of qs) qLines.push(`- ${x.slug} | ${x.text} | ${x.intent} | pub=${x.gate?.published} ent=${x.gate?.entities} r=${Math.round((x.rank?.score ?? 0) * 100) / 100}`);
+    const best = qs.filter((x) => x.gate?.published !== false).sort((a, b) => (b.rank?.score ?? 0) - (a.rank?.score ?? 0))[0];
+    if (best) chosen.push(best.slug);
+  } catch (e) { qLines.push(`[${key}] 실패 ${e.message}`); }
 }
-
+const resLines = [];
 if (chosen.length) {
-  const res = await g.results(chosen.map((x) => x.q.slug));
+  const res = await g.results(chosen);
   for (const r of res.results ?? []) {
     const ok = (r.responses ?? []).filter((x) => x.status === 'ok' && x.response_text);
     const names = [...new Set(ok.flatMap((x) => (x.entities ?? []).map((e) => e.name)))];
-    const samples = [];
-    for (const x of ok) {
-      for (const e of (x.entities ?? []).slice(0, 2)) {
-        const m = maskReason(x.response_text, [e.name], names);
-        if (m && samples.length < 3) samples.push(`${e.name} ← ${m}`);
-      }
+    resLines.push(`[${r.question?.slug}] ${r.question?.text} week=${r.week_start} models=${(r.models ?? []).map((m) => m.model_id).join(',')} ok=${ok.length}`);
+    resLines.push(`  entities(${names.length}): ${names.slice(0, 10).join(', ')}`);
+    let n = 0;
+    for (const x of ok) for (const e of (x.entities ?? []).slice(0, 2)) {
+      const m = maskReason(x.response_text, [e.name], names);
+      if (m && n < 2) { resLines.push(`  ${e.name} ← ${m}`); n++; }
     }
-    say(`results ${r.question?.slug}`, [
-      `text=${r.question?.text} week=${r.week_start} models=${(r.models ?? []).length} ok=${ok.length}`,
-      `entities(${names.length}): ${names.slice(0, 12).join(', ')}`,
-      `roles: ${[...new Set(ok.flatMap((x) => (x.entities ?? []).map((e) => e.role)))].join(',')}`,
-      ...samples,
-    ]);
   }
-  if (res.missing?.length) say('missing', res.missing);
+  if (res.missing?.length) resLines.push(`missing: ${res.missing.join(',')}`);
 }
+// 주석은 한 단계에 10개까지라 묶어서 남긴다.
+const pack = (title, lines) => { let buf = [], part = 1; for (const l of lines) { if ((buf.join('\n') + l).length > 3500) { say(`${title} ${part++}`, buf); buf = []; } buf.push(l); } if (buf.length) say(`${title} ${part}`, buf); };
+pack('questions', qLines);
+pack('results', resLines);
 say('quota', [`calls=${g.used} quota=${JSON.stringify(g.quota)}`]);
