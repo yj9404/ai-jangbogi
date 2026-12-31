@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>B 우리 집 냉장고 문</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{--red:#D42B22;--red2:#A91A15;--red3:#F0564A;--ink:#241310;--white:#F7FBFC;--glass:#CFE6EC;--steel:#C8CFD2;--out:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.77,0,.175,1);--sheet:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{font:400 16px/1.5 "IBM Plex Sans KR",sans-serif;color:var(--ink);background:var(--red);word-break:keep-all;overflow:hidden}
+h1,h2{margin:0;font-weight:700;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.app{position:fixed;inset:0;overflow:hidden}
+/* 법랑 문 */
+.enamel{background:radial-gradient(120% 60% at 22% 0,#ffffff3d,#fff0 60%),linear-gradient(90deg,#0000 70%,#0000001f),var(--red)}
+.pick{position:absolute;inset:0;display:flex;flex-direction:column;color:#fff}
+.head{padding:16px 62px 0 18px;position:relative;z-index:2}
+.head h1{font-size:clamp(22px,6vw,36px)}
+.head p{margin:6px 0 0;font-size:15px}
+.grip{position:absolute;right:14px;top:18%;width:20px;height:42%;border-radius:10px;background:linear-gradient(90deg,#8d9699,#fff 34%,#dfe5e7 60%,#7c8689);box-shadow:-6px 8px 14px #0005;z-index:1}
+.grip::before,.grip::after{content:"";position:absolute;left:3px;right:3px;height:16px;background:#6c7679;border-radius:4px}.grip::before{top:10px}.grip::after{bottom:10px}
+.zones{flex:1;position:relative;min-height:0;overflow:visible}
+.zone{position:absolute;inset:0;padding:10px 48px 6px 14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px 12px;transition:transform .62s var(--io)}
+.seam{position:absolute;left:0;right:0;top:-20px;height:4px;background:#0000002e;box-shadow:0 2px 0 #ffffff30}
+/* 쪽지 */
+.note{position:relative;touch-action:none;text-align:left;color:var(--ink);transform:rotate(var(--r));z-index:1;filter:drop-shadow(0 3px 3px #3a050355)}
+.note .paper{position:absolute;inset:0;padding:30px 12px 8px;display:flex;flex-direction:column;background:var(--p);overflow:hidden}
+.note.k1 .paper{background:linear-gradient(#0000 23px,#7fa7c84d 24px) 0 8px/100% 24px,#fff;clip-path:polygon(0 5px,4% 0,8% 5px,12% 0,16% 5px,20% 0,24% 5px,28% 0,32% 5px,36% 0,40% 5px,44% 0,48% 5px,52% 0,56% 5px,60% 0,64% 5px,68% 0,72% 5px,76% 0,80% 5px,84% 0,88% 5px,92% 0,96% 5px,100% 0,100% 100%,0 100%)}
+.note.k2 .paper{background:linear-gradient(#8fb9d63d 1px,#0000 1px) 0 0/14px 14px,linear-gradient(90deg,#8fb9d63d 1px,#0000 1px) 0 0/14px 14px,#E6F4FF;border-radius:0 0 26px 0}
+.note.k0 .paper{border-radius:0 0 22px 2px/0 0 6px 2px}
+.note.k3 .paper{border-radius:3px}
+.note p{margin:0;font:700 clamp(17px,4.6vw,25px)/1.16 Gaegu,cursive;letter-spacing:-.02em;flex:1}
+.note small{font-size:13px;font-weight:600;white-space:nowrap}
+.mag{position:absolute;left:50%;top:-9px;width:38px;height:38px;margin-left:-19px;z-index:2;filter:drop-shadow(0 3px 2px #0005)}
+.scr{display:inline-block;width:2.3em;height:.82em;vertical-align:-.06em}
+.note.off{visibility:hidden}
+.note.held{z-index:30;filter:drop-shadow(0 18px 14px #3a050366)}
+.note.x .paper::after{content:"거부권";position:absolute;inset:0;display:grid;place-items:center;font:700 30px Gaegu;color:#fff;background:#241310c9;transform:none}
+.ghost{position:absolute;z-index:0;border:2px dashed #ffffff73;border-radius:6px;inset:4px}
+.bar{position:relative;z-index:3;display:flex;gap:10px;padding:10px 16px max(16px,env(safe-area-inset-bottom))}
+.btn{min-height:54px;padding:0 18px;border-radius:12px;font-weight:700;font-size:17px;background:#fff;color:var(--ink);flex:1;transition:transform .14s var(--out),background-color .2s;box-shadow:0 1px 0 #fff inset,0 6px 14px #0003}
+.btn:active{transform:scale(.97)}
+.btn.line{background:none;box-shadow:inset 0 0 0 2px currentColor;color:#fff}
+.btn.sm{flex:none}
+.btn[disabled]{opacity:.45}
+/* 크게 읽기 */
+.big{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:20px}
+.big::before{content:"";position:absolute;inset:0;background:#4a0a07b8}
+.big .card{position:relative;width:min(100%,460px);background:var(--p);padding:52px 24px 20px;box-shadow:0 30px 50px #2a020280}
+.big p{font:700 clamp(25px,7vw,34px)/1.24 Gaegu,cursive;margin:0;letter-spacing:-.02em}
+.big .meta{font:400 15px/1.5 "IBM Plex Sans KR";margin:16px 0 18px}
+.big .mag{width:58px;height:58px;margin-left:-29px;top:-14px}
+.big .r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big .btn{box-shadow:inset 0 0 0 2px var(--ink);background:none}
+.big .btn.k{background:var(--ink);color:#fff}
+.big .v{grid-column:1/-1;min-height:46px;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.big .v[disabled]{text-decoration:none;opacity:.6}
+/* 부엌 */
+.room{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(#0000 calc(100% - 25dvh),#8C6A4F calc(100% - 25dvh)),#F6C9B7;color:var(--ink)}
+.room .txt{padding:18px 20px 0;max-width:720px;width:100%;margin:0 auto;text-align:center;position:relative;z-index:2}
+.room h1{font-size:clamp(25px,7vw,42px)}
+.room .txt p{margin:8px 0 0}
+.space{flex:1;position:relative;min-height:0;perspective:1100px;touch-action:pan-y;margin:14px 0 0}
+.fr{position:absolute;left:50%;top:0;bottom:16px;aspect-ratio:.72;max-width:84vw;transform:translateX(-50%);transform-style:preserve-3d;will-change:transform}
+.box{position:absolute;inset:0;border-radius:14px 14px 6px 6px;background:var(--red2);padding:10px;box-shadow:0 24px 30px #0004}
+.in{position:absolute;inset:10px;background:linear-gradient(#fff,#E3F1F5);overflow:hidden;border-radius:4px;filter:brightness(.22);display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;align-items:end;justify-items:center}
+.in::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 calc(33.33% - 5px),#9fc3ce 0,#e9f8fc 33.33%,#0000 0) 0 0/100% 33.4%;pointer-events:none}
+.in svg{width:78%;height:86%;margin-bottom:6px}
+.door{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;cursor:grab}
+.door.l{left:0;transform-origin:0 50%}.door.r{right:0;transform-origin:100% 50%}
+.door>div{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px 2px 2px 6px;border:2px solid #7d110d}
+.door.r>div{border-radius:2px 14px 6px 2px}
+.door .bk{transform:rotateY(180deg);background:linear-gradient(#fff,#DCEBEF);border-color:#b9ced4;display:grid;grid-template-rows:1fr 1fr 1fr;gap:10px;padding:14px 10px}
+.door .bk i{align-self:end;height:34%;background:#c5e0e8;border-radius:4px;border:2px solid #a9cbd5}
+.door .g{position:absolute;top:30%;height:34%;width:7px;border-radius:4px;background:linear-gradient(90deg,#8d9699,#fff,#7c8689);box-shadow:0 3px 5px #0005}
+.door.l .g{right:7px}.door.r .g{left:7px}
+.door b{position:absolute;left:0;right:0;top:4%;text-align:center;font-size:clamp(14px,3.8vw,18px);color:#fff}
+.mn{position:absolute;width:26%;aspect-ratio:.86;box-shadow:0 2px 2px #0004}
+.mn::before{content:"";position:absolute;left:50%;top:-3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ink)}
+.room .bar{flex-direction:column;max-width:460px;width:100%;margin:auto}
+.room .btn{flex:none}.room .btn.line{color:var(--ink);background:#F6C9B7}
+.room .btn.main{background:var(--ink);color:#fff}
+/* 냉장고 안 = 장보기 메모 */
+.inside{position:absolute;inset:0;background:linear-gradient(#fff,#E9F5F8 30%,#DDEEF3);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.inside .w{max-width:1040px;width:100%;margin:0 auto;padding:24px 18px 10px;flex:1}
+.inside h1{font-size:clamp(28px,8vw,48px)}
+.inside .lead{margin:8px 0 0;font-size:17px}
+.lamp{position:absolute;left:0;right:0;top:0;height:7px;background:#fff;box-shadow:0 0 40px 24px #ffffffe0}
+.shelves{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:0}
+.shelves li{display:flex;flex-direction:column;min-height:0}
+.it{height:clamp(128px,20dvh,190px);display:flex;align-items:flex-end;justify-content:center;width:100%;position:relative}
+.it svg{height:92%;width:100%;overflow:visible}
+.it .full{position:absolute;inset:8% 0 0;height:92%;opacity:0}
+.it[aria-pressed=true] .full{opacity:1}
+.it[aria-pressed=true] .out{opacity:0}
+.out *{fill:#fff!important;fill-opacity:.35!important;stroke:#5F8D9B!important;stroke-width:2.5!important;stroke-dasharray:5 5}
+.rail{border-top:5px solid #A9CDD8;background:linear-gradient(#CFE6EC,#fff0 40px);padding:9px 10px 18px;flex:1;text-align:center}
+.rail b{display:block;font-size:16.5px;line-height:1.3;font-weight:700;text-wrap:balance}
+.rail span{font-size:14px}.rail a{font-size:14px;display:inline-block;padding:7px 0}
+.rail em{font-style:normal;font-weight:700;color:var(--red2)}
+details{border-top:2px solid #A9CDD8;margin-top:12px}
+summary{min-height:50px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details ul{list-style:none;margin:0;padding:0}details li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:7px 0;font-size:15px}
+.src{font-size:14px;margin:16px 0}
+.inside .bar{position:sticky;bottom:0;background:#DDEEF3;border-top:5px solid #A9CDD8;max-width:none}
+.inside .btn{max-width:420px;box-shadow:none}.inside .bar{justify-content:center}
+.inside .btn.line{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}.inside .btn.main{background:var(--red);color:#fff}
+#toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,16px);opacity:0;visibility:hidden;background:var(--ink);color:#fff;font-weight:600;padding:12px 18px;border-radius:10px;transition:transform .3s var(--out),opacity .2s,visibility .3s;z-index:60;width:max-content;max-width:88vw}
+#toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+@media (min-width:820px){.head{padding:28px 110px 0 48px}.zone{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,340px);align-content:center;padding:10px 110px 10px 44px;gap:26px}.grip{right:38px;width:28px;top:14%;height:62%}.note .paper{padding:46px 20px 14px}.note p{font-size:clamp(21px,1.9vw,27px)}.note small{font-size:15px}.mag{width:54px;height:54px;margin-left:-27px;top:-14px}.pick .bar{padding:14px 110px 28px 44px;justify-content:flex-end}.pick .btn{flex:none;min-width:200px}.shelves{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+@media (max-height:680px){.head{padding-top:10px}.head h1{font-size:20px}.head p{font-size:14px;margin-top:2px}.note p{font-size:16px;line-height:1.1}.note .paper{padding:25px 9px 5px}.zone{gap:13px 10px}.btn{min-height:48px;font-size:16px}.mag{width:32px;height:32px;margin-left:-16px}}
+@media (hover:hover) and (pointer:fine){.note:not(.held):hover{z-index:5}.note:not(.held):hover .paper{filter:brightness(1.03)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style></head>
+<body><div class="app" id="app"></div>
+<script src="data.js"></script><script src="sample.js"></script><script src="common.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],app=$('#app');
+const PAPER=['#FFE36B','#fff','#E6F4FF','#CDEFC4'],ROT=[-2.2,1.6,1.4,-1.8];
+const S={z:0,pass:{},x:null,open:0,done:{},trail:[],scene:''};
+const SCR='<svg class="scr" viewBox="0 0 60 20" role="img" aria-label="낙서로 가린 브랜드" preserveAspectRatio="none"><path d="M2 8Q8 2 10 14T20 6t8 9 8-10 8 10 7-9 7 7M3 14q10-9 18 1t18-6 19 4M2 4q20 3 56 1" fill="none" stroke="#241310" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// 자석: 달걀, 레몬, 수박, 오렌지
+const MAG=['<path d="M20 4c12-3 20 8 17 18S26 38 16 36 1 26 4 16 11 6 20 4z" fill="#fff"/><circle cx="21" cy="20" r="9" fill="#FFB81C"/><path d="M16 16q3-4 7-3" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+'<path d="M4 22C4 10 14 5 22 7c5 1 8 0 11 2 2 2 1 5 2 8 2 10-6 19-17 18C10 34 4 30 4 22z" fill="#FFD91A"/><path d="M11 17q3-6 10-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+'<path d="M2 14h36a18 18 0 0 1-36 0z" fill="#1E8E4E"/><path d="M5 14h30a15 15 0 0 1-30 0z" fill="#fff"/><path d="M8 14h24a12 12 0 0 1-24 0z" fill="#FF6A5E"/><path d="M14 18v2M20 20v2M26 18v2" stroke="#241310" stroke-width="2.2" stroke-linecap="round"/>',
+'<circle cx="20" cy="20" r="17" fill="#FF8A1F"/><circle cx="20" cy="20" r="13.5" fill="#FFE0B3"/><path d="M20 20V8M20 20l10-6M20 20l10 6M20 20v12M20 20l-10 6M20 20l-10-6" stroke="#FF8A1F" stroke-width="2.5"/>'];
+const mag=v=>`<svg class="mag" viewBox="0 0 40 40" aria-hidden="true">${MAG[v]}</svg>`;
+// 냉장고 안 물건: 외곽선 없이 빛과 그늘로
+const K={ramen:['#E8402A','#B9202E','#FF8A1F','#FF9DB4'],soap:['#2F6BF2','#14A892','#7A52E0','#FF7FB8'],water:['#2F6BF2','#14A892','#E8402A','#17233F'],roll:['#FF9DB4','#7CC45A','#7A52E0','#2F6BF2']};
+function prod(c){const k=K[c.kind][c.v],sh='#0000001f',hi='#ffffff66';
+ if(c.kind==='ramen')return `<path d="M18 14h64v106H18z" fill="${k}"/><path d="M18 14h64v9H18zM18 111h64v9H18z" fill="${sh}"/><path d="M70 23h12v88H70z" fill="${sh}"/><path d="M24 28h6v76h-6z" fill="${hi}"/><circle cx="50" cy="70" r="23" fill="#fff"/><path d="M34 72h32a16 16 0 0 1-32 0z" fill="${k}"/><path d="M37 71q0-9 5 0 1-9 5 0 1-9 5 0 1-9 5 0 1-9 5 0" fill="none" stroke="#F2B418" stroke-width="3"/>`;
+ if(c.kind==='soap')return `<path d="M38 8h22v16H38z" fill="#fff"/><path d="M52 8h8v16h-8z" fill="${sh}"/><path d="M32 22h32c13 0 18 11 18 22v68c0 5-4 8-8 8H26c-4 0-8-3-8-8V40c0-10 6-18 14-18z" fill="${k}"/><path d="M61 38c7 0 9 5 9 12v14c0 5-9 5-9 0z" fill="#DDEEF3"/><path d="M72 30c7 4 10 9 10 16v66c0 5-4 8-8 8h-4z" fill="${sh}"/><path d="M26 72h48v32H26z" fill="#fff"/><path d="M34 90q8-9 16 0t16 0" fill="none" stroke="${k}" stroke-width="4" stroke-linecap="round"/>`;
+ if(c.kind==='water')return `<path d="M40 4h20v11H40z" fill="${k}"/><path d="M40 15h20c1 10 15 11 15 26v72c0 4-3 7-7 7H32c-4 0-7-3-7-7V41c0-15 14-16 15-26z" fill="#BFE6F7"/><path d="M25 62h50v26H25z" fill="${k}"/><path d="M32 40h5v72h-5z" fill="${hi}"/><path d="M66 32c6 3 9 6 9 12v69c0 4-3 7-7 7h-2z" fill="${sh}"/><path d="M50 66c5 6 7 9 7 12a7 7 0 0 1-14 0c0-3 2-6 7-12z" fill="#fff"/>`;
+ return `<path d="M16 34v74c0 7 15 12 34 12s34-5 34-12V34z" fill="#fff"/><path d="M66 45c11-2 18-6 18-11v74c0 5-7 9-18 11z" fill="${sh}"/><ellipse cx="50" cy="34" rx="34" ry="13" fill="#F3F8FA"/><ellipse cx="50" cy="34" rx="11" ry="4.4" fill="#9DB6BE"/><path d="M16 80c8 8 60 8 68 0v18c-8 8-60 8-68 0z" fill="${k}"/>`}
+const svg=(c,cl='')=>`<svg class="${cl}" viewBox="0 0 100 122" aria-hidden="true">${prod(c)}</svg>`;
+const zone=i=>M.cards.filter(c=>c.item===i);
+const mine=()=>Object.fromEntries(M.cards.filter(c=>!S.pass[c.id]).map(c=>[c.id,S.x===c.id?'x':1]));
+const kept=()=>M.cards.filter(c=>!S.pass[c.id]&&S.x!==c.id);
+
+function pick(){S.scene='pick';
+ app.innerHTML=`<section class="pick enamel"><div class="grip" aria-hidden="true"></div><div class="head"><h1 id="t"></h1><p>쪽지를 잡아 떼면 빠져요. 붙어 있는 쪽지가 내 선택이에요.</p></div><div class="zones">${M.D.items.map((it,i)=>`<div class="zone" data-z="${i}">${i?'<span class="seam"></span>':''}${zone(i).map(c=>`<div style="position:relative;display:grid"><span class="ghost" hidden></span><button class="note k${c.v}" data-c="${c.id}" style="--p:${PAPER[c.v]};--r:${ROT[(c.v+i)%4]}deg;" aria-label="${c.itemName} 쪽지 ${c.v+1} 크게 읽기"><span class="paper"><p>${M.mask(c.reason,SCR)}</p><small>AI 6곳 중 ${c.n}곳 추천</small></span>${mag((c.v+i)%4)}</button></div>`).join('')}</div>`).join('')}</div><div class="bar"><button class="btn line sm" id="undo">다시 붙이기</button><button class="btn" id="next"></button></div></section>`;
+ $$('.note').forEach(wire);$('#undo').onclick=undo;$('#next').onclick=()=>{if(S.z<3){S.z++;pan()}else kitchen()};
+ pan(true);M.cards.forEach(c=>paint(c.id))}
+function pan(now){const zs=$$('.zone');zs.forEach((z,i)=>{if(now)z.style.transition='none';z.style.transform=`translateY(${(i-S.z)*112}%)`;z.inert=i!==S.z;z.style.visibility=Math.abs(i-S.z)<2?'visible':'hidden'});if(now)requestAnimationFrame(()=>requestAnimationFrame(()=>zs.forEach(z=>z.style.transition='')));
+ $('#t').innerHTML=`${M.D.items[S.z].name}, 싫은 쪽지는<br>떼어 버리세요`;$('#next').textContent=S.z<3?`아래 칸, ${M.D.items[S.z+1].name}`:'다 봤어요';$('#undo').disabled=!S.trail.length}
+function paint(id){const n=$(`[data-c="${id}"]`);if(!n)return;n.classList.toggle('off',!!S.pass[id]);n.classList.toggle('x',S.x===id);n.previousElementSibling.hidden=!S.pass[id]}
+function drop(id,o={x:0,y:0,r:0,vx:0,vy:0}){if(S.pass[id])return;S.pass[id]=1;if(S.x===id)S.x=null;S.trail.push(id);$('#undo').disabled=false;M.buzz();
+ const n=$(`[data-c="${id}"]`),r=n.parentElement.getBoundingClientRect(),g=n.cloneNode(true);paint(id);n.style.transform='';n.classList.remove('held');if(M.still)return;
+ g.removeAttribute('data-c');g.classList.remove('off');Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:35,pointerEvents:'none',transform:`translate(${o.x}px,${o.y}px) rotate(${o.r}deg)`});app.append(g);
+ // 종이: 공기를 받아 좌우로 흔들리며 떨어진다. 자석: 바로 떨어진다
+ const m=$('.mag',g);let x=o.x,y=o.y,vx=o.vx*.6,vy=Math.min(o.vy*.6,900)-(o.vy>-200?120:0),t0=performance.now(),last=t0,my=0,mv=-160,rot=o.r;const ph=vx>=0?1:-1;
+ const f=t=>{const dt=Math.min(.03,(t-last)/1000),T=(t-t0)/1000;last=t;vy+=(1500-vy*1.7)*dt;vx+=(-vx*1.6+Math.cos(T*6)*420*ph)*dt;x+=vx*dt;y+=vy*dt;rot+=(Math.sin(T*6)*26*ph-rot)*dt*5;mv+=2600*dt;my+=mv*dt;m.style.transform=`translateY(${Math.max(0,my-(y-o.y))}px) rotate(${T*260}deg)`;
+  g.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) skewX(${Math.sin(T*6+1)*5}deg)`;if(r.top+y<innerHeight+260)requestAnimationFrame(f);else g.remove()};requestAnimationFrame(f)}
+function undo(){const id=S.trail.pop();if(id==null)return;delete S.pass[id];const z=M.cards[id].item;if(z!==S.z){S.z=z}pan();paint(id);const n=$(`[data-c="${id}"]`);if(!M.still)n.animate([{transform:`translateY(60vh) rotate(24deg)`},{transform:`translateY(-8px) rotate(${ROT[0]}deg)`,offset:.8},{transform:getComputedStyle(n).transform}],{duration:460,easing:'cubic-bezier(.23,1,.32,1)'});$('#undo').disabled=!S.trail.length}
+function wire(n){const id=+n.dataset.c,base=()=>parseFloat(getComputedStyle(n).getPropertyValue('--r'));let gx=0,o,sp;
+ M.drag(n,{start(e){sp?.stop();const r=n.getBoundingClientRect();gx=(e.clientX-r.left)/r.width-.5;n.classList.add('held');M.buzz()},
+  move(p){o={x:p.dx,y:p.dy,r:base()+M.clamp(p.dx*.06-gx*p.dy*.09,-26,26),vx:p.vx,vy:p.vy};n.style.transform=`translate(${o.x}px,${o.y}px) rotate(${o.r}deg)`},
+  end(p){const d=Math.hypot(p.dx,p.dy),v=Math.hypot(p.vx,p.vy),back=p.vx*p.dx+p.vy*p.dy<0;
+   if(!p.cancel&&!back&&(d>86||v>650))return drop(id,{...o,vx:p.vx,vy:p.vy});
+   const b=base();sp=M.spring({from:1,to:0,k:320,c:20,on:x=>{n.style.transform=`translate(${o.x*x}px,${o.y*x}px) rotate(${b+(o.r-b)*x}deg)`},done(){n.style.transform='';n.classList.remove('held')}})}});
+ n.onclick=()=>{if(!n._dragged)read(id)}}
+function read(id){const c=M.cards[id],n=$(`[data-c="${id}"]`),r=n.getBoundingClientRect(),used=S.x!=null&&S.x!==id;
+ const b=document.createElement('div');b.className='big';b.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${c.itemName} 쪽지" style="--p:${PAPER[c.v]}">${mag((c.v+c.item)%4)}<p>${M.mask(c.reason,SCR)}</p><div class="meta">${c.ai}의 답이에요. AI 6곳 중 ${c.n}곳이 추천했어요. <a href="${M.qUrl(c.item)}" target="_blank" rel="noopener">질문 원문</a></div><div class="r"><button class="btn" id="off">떼어 버리기</button><button class="btn k" id="keep">붙여 두기</button><button class="v" id="veto" ${used?'disabled':''}>${S.x===id?'거부권 거두기':used?'거부권은 이미 썼어요':`거부권 1장 쓰기. ${M.you}이 붙여 둬도 빠져요`}</button></div></div>`;
+ app.append(b);$('.pick').inert=true;const k=$('.card',b),t=k.getBoundingClientRect(),from=`translate(${r.left+r.width/2-t.left-t.width/2}px,${r.top+r.height/2-t.top-t.height/2}px) scale(${r.width/t.width},${r.height/t.height})`;n.style.visibility='hidden';
+ const E='cubic-bezier(.32,.72,0,1)';if(!M.still){k.animate([{transform:from},{transform:'none'}],{duration:340,easing:E})}$('#keep').focus({preventScroll:true});
+ const close=async(fn)=>{removeEventListener('keydown',esc);if(!M.still)await k.animate([{transform:'none'},{transform:from}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'}).finished;b.remove();$('.pick').inert=false;n.style.visibility='';fn?.();n.focus({preventScroll:true})},esc=e=>e.key==='Escape'&&close();addEventListener('keydown',esc);
+ b.onclick=e=>e.target===b&&close();$('#keep').onclick=()=>close();$('#off').onclick=()=>close(()=>drop(id));$('#veto').onclick=()=>close(()=>{S.x=S.x===id?null:id;M.cards.forEach(q=>paint(q.id));M.buzz(20)})}
+
+const spots=n=>Array.from({length:n},(_,i)=>[8+(i%3)*30,15+Math.floor(i/3)*17]);
+const mini=(cs)=>spots(cs.length).map(([x,y],i)=>`<i class="mn" style="left:${x}%;top:${y}%;background:${PAPER[cs[i].v]};transform:rotate(${((i*7)%5)-2}deg)"></i>`).join('');
+function fridge(k){const {both}=M.match(mine());return `<div class="fr" id="fr"><div class="box"><div class="in">${both.slice(0,9).map(c=>svg(c)).join('')}</div></div><div class="door l"><div class="ft enamel"><b>${M.me}</b>${mini(k)}<span class="g"></span></div><div class="bk"><i></i><i></i><i></i></div></div><div class="door r"><div class="ft enamel"><b>${M.you}</b><span id="ys"></span><span class="g"></span></div><div class="bk"><i></i><i></i><i></i></div></div></div>`}
+let ang=0;const setDoor=a=>{ang=a;const l=$('.door.l'),r=$('.door.r');if(!l)return;l.style.transform=`rotateY(${-a}deg)`;r.style.transform=`rotateY(${a}deg)`;$('.in').style.filter=`brightness(${.22+Math.min(1,a/55)*.78})`};
+async function kitchen(){const from=S.scene==='pick';S.scene='kitchen';const k=kept(),old=from&&$('.pick');
+ const room=document.createElement('section');room.className='room';room.innerHTML=`<div class="txt"><h1 id="t">내 문에 ${k.length}장 남았어요</h1><p id="p">${M.you}이 다 고르기 전에는 서로의 쪽지가 안 보여요.</p></div><div class="space">${fridge(k)}</div><div class="bar" id="col"><button class="btn main" id="send">${M.you}에게 초대 링크 보내기</button><button class="btn line" id="solo">가상 상대와 혼자 해 보기</button></div>`;
+ app.prepend(room);setDoor(0);
+ // 카메라가 뒤로 물러난다: 화면을 채우던 문이 냉장고 왼쪽 문이 된다
+ if(old&&!M.still){const d=$('.door.l .ft').getBoundingClientRect();old.style.transformOrigin='0 0';old.style.zIndex=5;await old.animate([{transform:'none',opacity:1},{transform:`translate(${d.left}px,${d.top}px) scale(${d.width/innerWidth},${d.height/innerHeight})`,opacity:1,offset:.86,easing:'linear'},{transform:`translate(${d.left}px,${d.top}px) scale(${d.width/innerWidth},${d.height/innerHeight})`,opacity:0}],{duration:760,easing:'cubic-bezier(.77,0,.175,1)',fill:'forwards'}).finished}
+ $$('.pick').forEach(e=>e.remove());
+ $('#solo').onclick=()=>partner(300);$('#send').onclick=()=>{$('#t').textContent=`${M.you}이 쪽지를 떼는 중`;$('#p').textContent='다 고르면 오른쪽 문에 쪽지가 남아요.';$('#col').innerHTML='';partner(1500)}}
+async function partner(ms){$('#col').innerHTML='';await M.wait(ms);const ys=M.cards.filter(c=>M.partner[c.id]===1);if(!$('#ys'))return;$('#ys').innerHTML=mini(ys);
+ if(!M.still)$$('#ys .mn').forEach((m,i)=>m.animate([{transform:'scale(1.7) rotate(12deg)',opacity:0},{transform:getComputedStyle(m).transform,opacity:1}],{duration:240,delay:[0,90,150,260,310,430,470,560][i]??600,fill:'backwards',easing:'cubic-bezier(.23,1,.32,1)'}));
+ await M.wait(800);if(!$('#t'))return;const n=M.match(mine()).both.length;$('#t').textContent='문을 당겨 열어 보세요';$('#p').textContent=n?`둘 다 붙여 둔 물건 ${n}개가 안에 있어요.`:'이번에는 겹친 쪽지가 없어요.';$('#col').innerHTML=`<button class="btn main" id="op">${n?'냉장고 열기':'그래도 열어 보기'}</button>`;$('#op').onclick=()=>swing(0);grab()}
+function grab(){const sp=$('.space');let a0=0,side=1;sp.style.touchAction='none';M.drag(sp,{start(e){a0=ang;const r=$('#fr').getBoundingClientRect();side=e.clientX<r.left+r.width/2?-1:1},move(p){const a=a0+p.dx*side*.75;setDoor(a<0?0:a>112?112+M.rubber(a-112,40):a)},end(p){const v=p.vx*side*.75;(ang>38&&v>-150)||v>220?swing(v):M.spring({from:ang,to:0,v,k:180,c:22,on:setDoor})}});
+ if(!M.still)M.spring({from:0,to:0,v:70,k:120,c:9,on:a=>setDoor(Math.max(0,a))})}
+function swing(v){$('#col').innerHTML='';M.buzz(14);const i=$('.in');M.spring({from:ang,to:112,v:Math.max(v,140),k:52,c:12.5,on:setDoor,done:enter});if(!M.still)i.animate([{opacity:1},{opacity:.45},{opacity:1},{opacity:.6},{opacity:1}],{duration:420,delay:180});setTimeout(()=>S.scene==='kitchen'&&enter(),1500)}
+async function enter(){if(S.scene!=='kitchen'||S._e)return;S._e=1;if(!M.still){const f=$('#fr'),r=$('.in').getBoundingClientRect(),s=Math.max(innerWidth/r.width,innerHeight/r.height)*1.05,cx=innerWidth/2-(r.left+r.width/2),cy=innerHeight/2-(r.top+r.height/2);$('.txt').animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'});
+  $('.room').style.transformOrigin=`${r.left+r.width/2}px ${r.top+r.height/2}px`;await $('.room').animate([{transform:'none'},{transform:`translate(${cx}px,${cy}px) scale(${s})`}],{duration:620,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'}).finished}
+ S._e=0;inside(true)}
+function inside(first){S.scene='inside';const {both,one}=M.match(mine());
+ app.innerHTML=`<section class="inside"><div class="lamp" aria-hidden="true"></div><div class="w"><h1>${both.length?`같이 살 물건 ${both.length}개`:'냉장고가 비었어요'}</h1><p class="lead" id="cnt" role="status"></p><ul class="shelves">${both.map(c=>`<li><button class="it" data-w="${c.id}" aria-pressed="${!!S.done[c.id]}" aria-label="${M.esc(c.brand)} 샀어요">${svg(c,'out')}${svg(c,'full')}</button><div class="rail"><span>${c.itemName}</span><b>${M.esc(c.brand)}</b><a href="${M.eUrl(c)}" target="_blank" rel="noopener">AI ${c.n}곳 추천 근거</a></div></li>`).join('')}</ul><details ${both.length?'':'open'}><summary>한 명만 붙여 둔 쪽지 ${one.length}장</summary><ul>${one.map(({c,why})=>`<li><a href="${M.eUrl(c)}" target="_blank" rel="noopener">${c.itemName}, ${M.esc(c.brand)}</a><span>${why}</span></li>`).join('')}</ul></details><p class="src">${M.source()}</p></div><div class="bar"><button class="btn line" id="re">다시 고르기</button><button class="btn main" id="sh">${M.you}에게 결과 보내기</button></div></section>`;
+ const cnt=()=>{const d=both.filter(c=>S.done[c.id]).length;$('#cnt').textContent=!both.length?'한 명만 붙여 둔 쪽지를 보고 이야기해 보세요.':d===both.length?'다 채웠어요. 장보기 끝!':d?`${d}개 채웠어요. ${both.length-d}개 남았어요.`:'마트에서 산 물건을 누르면 칸이 채워져요.'};cnt();
+ $('#re').onclick=()=>{Object.assign(S,{z:0,pass:{},x:null,done:{},trail:[]});pick()};$('#sh').onclick=()=>M.share(both);
+ $$('.it').forEach(b=>b.onclick=()=>{const id=+b.dataset.w,on=!S.done[id];S.done[id]=on;b.setAttribute('aria-pressed',on);cnt();M.buzz();if(!on||M.still)return;const f=$('.full',b);f.style.transformOrigin='50% 100%';f.animate([{transform:'translateY(-120px) rotate(-7deg)',opacity:0},{transform:'translateY(0) rotate(0)',opacity:1,offset:.5,easing:'ease-out'},{transform:'scale(1.09,.88)',offset:.64},{transform:'scale(.97,1.04)',offset:.82},{transform:'none'}],{duration:520,easing:'cubic-bezier(.5,0,.9,.7)'})});
+ if(first&&!M.still)$$('.rail').forEach((r,i)=>r.animate([{opacity:0},{opacity:1}],{duration:200,delay:60+i*45,fill:'backwards'}))}
+const g=M.q.get('go'),seed=()=>{[1,5,7,10,13,15].forEach(i=>S.pass[i]=1);S.x=4};
+if(g&&g!=='read'&&g!=='pick2')seed();
+({kitchen,inside,done(){S.done={0:1,6:1,8:1};inside()},read(){pick();setTimeout(()=>read(1),200)},pick2(){S.pass={5:1};S.trail=[5];S.z=1;pick()},async open(){await kitchen();const ys=M.cards.filter(c=>M.partner[c.id]===1);$('#ys').innerHTML=mini(ys);setDoor(70)}}[g]??pick)();
+}
+</script></body></html>
