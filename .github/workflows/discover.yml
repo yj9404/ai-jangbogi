@@ -1,0 +1,20 @@
+# GenRank 응답 모양 점검. 키는 저장소 시크릿 GENRANK_API_KEY로만 주입하고, 원본 응답은 저장하지 않는다.
+name: discover
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/discover.mjs', '.github/workflows/discover.yml']
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/discover.mjs
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
