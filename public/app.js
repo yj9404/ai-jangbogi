@@ -319,7 +319,7 @@ function setDoor(a) {
 function room({ t, p, left, right, l = [], r = [], col = '', week }) {
   const el = document.createElement('section');
   el.className = 'room';
-  el.innerHTML = `<div class="txt" aria-live="polite"><h1 id="t">${t}</h1><p id="p">${p}</p></div>
+  el.innerHTML = `<div class="txt" aria-live="polite"><h1 id="t">${esc(t)}</h1><p id="p">${esc(p)}</p></div>
     <div class="space"><div class="fr" id="fr"><div class="box"><div class="in"></div></div>
       <div class="door l"><div class="ft enamel"><b>${esc(left)}</b><span>${minis(l)}</span><span class="g"></span></div><div class="bk"><i></i><i></i><i></i></div></div>
       <div class="door r"><div class="ft enamel"><b>${esc(right)}</b><span id="ys">${minis(r)}</span><span class="g"></span></div><div class="bk"><i></i><i></i><i></i></div></div></div></div>
@@ -333,7 +333,7 @@ async function kitchen() {
   enter('kitchen');
   const any = k.length > 0;
   const el = room({
-    t: any ? `내 문에 ${k.length}장 남았어요` : '남긴 쪽지가 없어요', p: any ? '상대도 다 고르면 서로의 쪽지가 보여요.' : '한 장이라도 남겨야 상대와 맞춰 볼 수 있어요.',
+    t: any ? `내 문에 ${k.length}장 남았어요` : '남긴 쪽지가 없어요', p: any ? (S.pair ? `보내면 ${plain(S.pair.you) ? S.pair.you : `${S.pair.you}님`}의 쪽지와 맞춰 봐요.` : '상대도 다 고르면 서로의 쪽지가 보여요.') : '한 장이라도 남겨야 상대와 맞춰 볼 수 있어요.',
     left: '나', right: S.pair ? S.pair.you : '상대', l: k.map((c) => c.v), week: S.deck.week,
     col: !any ? '<button class="btn main" id="re">다시 고르기</button>'
       : S.pair ? '<button class="btn main" id="send">이대로 보내기</button><button class="btn line" id="re">다시 고르기</button>'
@@ -415,7 +415,7 @@ function inside(v, first) {
     <h1>${m.length ? `둘 다 남긴 ${m.length}개` : '냉장고가 비었어요'}</h1><p class="lead" id="cnt" role="status"></p>
     <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(brandName(c))}</b><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</a><em class="by"></em></div></li>`).join('')}</ul>
     ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장<i></i></summary><ul>${one.map((c) => `<li><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(c.item)}, ${esc(brandName(c))}</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
-    <p class="more">${m.length ? '<button class="txtbtn" id="copy">메모를 글로 복사</button>' : ''}${looking ? '' : `<button class="txtbtn" id="again">${v.mode === 'solo' ? '진짜 상대와 해 보기' : '다른 장보기 고르기'}</button>`}</p>
+    <p class="more">${m.length ? '<button class="txtbtn" id="copy">메모를 글로 복사</button>' : ''}${v.mode === 'solo' ? '<button class="txtbtn" id="again">진짜 상대와 해 보기</button>' : ''}</p>
     ${src(v.week)}</div>
     <div class="bar"><button class="btn line" id="re">${looking ? '우리도 해 보기' : '새로 고르기'}</button><button class="btn main" id="sh">${v.mode === 'pair' ? `${esc(to(v.you))} 결과 보내기` : '결과 보내기'}</button></div></section>`;
   const paintAll = () => {
@@ -501,7 +501,7 @@ const submitAgain = () => kitchen();
 async function pairPage(id) {
   const mine = store.get(`jb:${id}`), q = mine ? `?t=${encodeURIComponent(mine.token)}` : '';
   const path = `/api/pairs/${encodeURIComponent(id)}`;
-  loading();
+  if (scene !== 'kitchen') loading(); // 부엌에서 이어질 때는 빨간 화면으로 번쩍이지 않게 그대로 둔다
   let v;
   try { v = await api(path + q); } catch (e) { return failed(e, () => pairPage(id)); }
   const seat = v.seat, me = seat ? v.names[seat] : null, you = seat ? v.names[seat === 'a' ? 'b' : 'a'] : null;
@@ -523,7 +523,7 @@ function invited(v) {
   enter('kitchen');
   const a = v.names.a;
   app.replaceChildren(room({
-    t: `${esc(plain(a) ? '상대가' : `${a}님이`)} 같이 고르재요`, p: `${esc(v.situation.items.join(', '))}. 이유만 보고 고르면 둘 다 남긴 것만 메모에 올라가요.`,
+    t: `${plain(a) ? '상대가' : `${a}님이`} 같이 고르재요`, p: `${v.situation.items.join(', ')}. 이유만 보고 고르면 둘 다 남긴 것만 메모에 올라가요.`,
     left: '나', right: plain(a) ? '상대' : a, r: colors(8), week: v.week, col: '<button class="btn main" id="join">내 문에서 고르기</button>',
   }));
   setDoor(0);
@@ -534,7 +534,7 @@ function waiting(v, view, { path, mine, you }) {
   enter('kitchen');
   const link = `${location.origin}/p/${v.id}`, first = v.seat === 'a' && !v.joined;
   const el = room({
-    t: v.result ? `${esc(subj(you))} 다 골랐어요` : first ? '이제 링크를 보내세요' : `${esc(subj(you))} 고르는 중`,
+    t: v.result ? `${subj(you)} 다 골랐어요` : first ? '이제 링크를 보내세요' : `${subj(you)} 고르는 중`,
     p: v.result ? '' : first ? '상대가 다 고르면 오른쪽 문에 쪽지가 붙어요.' : '다 고르면 이 화면이 바뀌어요. 창을 닫아도 같은 링크로 다시 볼 수 있어요.',
     left: '나', right: you, l: mine.kept || colors(8), week: v.week,
     col: v.result ? '' : '<button class="btn main" id="share">초대 링크 보내기</button><button class="btn line" id="copy">링크 복사</button>',
