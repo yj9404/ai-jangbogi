@@ -155,7 +155,8 @@ body.doc main{max-width:1080px;margin:0 auto;padding:20px 18px 40px;color:#fff}
 .doc ol{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:34px 22px}
 .doc li{position:relative;color:var(--ink);background:var(--p);padding:34px 20px 14px;transform:rotate(var(--r));filter:drop-shadow(0 4px 4px #3a050355)}
 .doc li p{margin:0;font:700 24px/1.22 Gaegu,cursive;letter-spacing:-.02em}
-.doc li small{display:block;margin-top:14px;font-size:14px;font-weight:600}
+.doc li{display:flex;flex-direction:column}.doc li::before{content:"";position:absolute;left:50%;top:-10px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#6b5650,#241310 58%);box-shadow:0 3px 4px #3a050388}
+.doc li small{display:block;margin-top:auto;padding-top:14px;font-size:14px;font-weight:600}
 .doc .go{display:flex;flex-wrap:wrap;gap:12px;margin:38px 0 26px}
 .doc .go .btn{flex:1 1 260px;max-width:420px}
 .doc nav a{display:inline-block;padding:10px 0;margin-right:18px;font-weight:600}

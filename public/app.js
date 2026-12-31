@@ -183,7 +183,7 @@ function pan(now) {
 }
 function say() {
   const it = S.items[S.z], n = it.cards.length, lim = keepLimit(n), over = overBy(S.z);
-  $('#t').innerHTML = `${esc(it.name)},<br>${n > lim ? `${NUM[lim]} 장만 남기고 떼어 주세요` : '싫으면 떼어 주세요'}`;
+  $('#t').innerHTML = `${esc(it.name)}, <br>${n > lim ? `${NUM[lim]} 장만 남기고 떼어 주세요` : '싫으면 떼어 주세요'}`;
   $('#sub').textContent = S.arm ? `거부권을 붙일 쪽지를 누르세요. 상대가 남겨도 빠져요.` : S.z === 0 ? 'AI가 추천한 이유예요. 둘 다 남긴 것만 장보기 메모에 올라가요.' : '쪽지를 끌어서 떼요. 누르면 크게 보여요.';
   const nx = $('#next');
   nx.classList.toggle('hold', over > 0);
