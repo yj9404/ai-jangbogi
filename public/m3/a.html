@@ -101,7 +101,7 @@ a{color:inherit;text-underline-offset:3px}
 .pod:not(.open)>button:active{transform:scale(.96)}
 .bit{position:absolute;width:14px;height:10px;background:var(--bag);border:2px solid var(--ink);left:50%;top:26%;pointer-events:none}
 .foot{position:relative;z-index:4;display:flex;gap:10px;padding:12px 16px max(18px,env(safe-area-inset-bottom));background:var(--floor);border-top:4px solid var(--ink)}
-.foot .btn{flex:1;padding:0 8px}
+.foot .btn{flex:1 1 auto;padding:0 8px;font-size:clamp(15px,4.2vw,17px)}
 .foot .red{flex:1.35}
 /* 메모 */
 .memo{background:var(--floor)}
@@ -119,7 +119,7 @@ a{color:inherit;text-underline-offset:3px}
 .row.done .tick::after{content:"담음";position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:16px;transform:rotate(-10deg)}
 .sack{position:sticky;top:-22px;z-index:5;display:flex;align-items:center;gap:14px;background:var(--floor);padding:10px 0;margin-top:6px}
 .sack svg{width:58px;height:62px;overflow:visible;flex:none}
-.sack .d{font-size:24px}
+.sack .d{font-size:clamp(20px,5.6vw,24px)}.row{cursor:pointer}
 details{margin-top:22px;border-top:3px solid var(--ink);padding-top:4px}
 summary{font-weight:800;min-height:48px;display:flex;align-items:center;cursor:pointer}
 details li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:7px 0;font-size:15px}
@@ -233,9 +233,10 @@ function invite(){S.scene='invite';const n=picked().length;
  $('#send').onclick=async()=>{$('#col').innerHTML=`<p role="status"><b>${M.you}이 고르는 중이에요.</b> 다 고르면 여기로 카트가 들어와요.</p>`;await M.wait(1700);const ys=M.cards.filter(c=>M.partner[c.id]===1),y=$('#yc');if(!y)return;y.innerHTML=miniCart(ys,M.you+' 카트');if(!M.still)y.animate([{transform:'translateX(70vw)'},{transform:'translateX(-6px) rotate(-2deg)',offset:.8},{transform:'none'}],{duration:700,easing:'cubic-bezier(.2,.8,.3,1)'});$('#col').innerHTML=`<button class="btn red" id="see">${M.you}도 다 골랐어요. 맞춰 보기</button>`;$('#see').onclick=()=>reveal()}}
 async function reveal(){S.scene='reveal';const {both}=M.match(S.mine);
  app.innerHTML=`<section class="scene"><div class="rev"><div class="w"><h1>${both.length?`둘 다 태운 물건<br>${both.length}개`:'이번엔 겹친<br>물건이 없어요'}</h1><p class="sub">${both.length?'봉투를 눌러 벗겨 보세요':'한 명만 태운 물건을 보고 이야기해 보세요.'}</p><div class="pods">${both.map(c=>`<div class="pod ${S.open[c.id]?'open':''}" data-p="${c.id}"><button aria-label="${c.itemName} 봉투 벗기기">${guy(c)}</button><div class="tag">${c.itemName}</div></div>`).join('')}</div></div></div><div class="foot"><button class="btn" id="all">${both.length?'한 번에 벗기기':'다시 고르기'}</button><button class="btn red" id="memo">장보기 메모 열기</button></div></section>`;
- $('#memo').onclick=memo;$('#all').onclick=async()=>{if(!both.length){S.round=0;return pick()}for(const c of both)if(!S.open[c.id]){pop(c.id);await M.wait(150)}};
- both.forEach(c=>{const p=$(`[data-p="${c.id}"]`);if(S.open[c.id])label(p,c);$('button',p).onclick=()=>pop(c.id)});
- if(!M.still){const lag=[0,60,150,190,300,330,420,450];$$('.pod').forEach((p,i)=>{const b=$('button',p);b.animate([{transform:'translateY(70vh) scale(.6)'},{transform:'translateY(-26px) scale(1,1.06)',offset:.62,easing:'ease-in'},{transform:'translateY(0) scale(1.1,.9)',offset:.84},{transform:'none'}],{duration:640,delay:120+(lag[i]??480),fill:'backwards',easing:'cubic-bezier(.25,.8,.4,1)'});$('.tag',p).animate([{opacity:0},{opacity:1}],{duration:160,delay:560+(lag[i]??480),fill:'backwards'})})}}
+ $('#memo').onclick=memo;$('#all').onclick=async()=>{if(!both.length){S.round=0;return pick()}for(const c of both)if(!S.open[c.id]){pop(c.id);await M.wait(150)}allOpen()};
+ const allOpen=()=>{if(!both.every(c=>S.open[c.id])||!$('#all'))return;const a=$('#all');a.textContent=`${M.you}에게 결과 보내기`;a.onclick=()=>M.share(both);$('.sub').textContent='이 물건들이 장보기 메모로 들어가요.'};if(both.length)allOpen();
+ both.forEach(c=>{const p=$(`[data-p="${c.id}"]`);if(S.open[c.id])label(p,c);$('button',p).onclick=()=>{pop(c.id);allOpen()}});
+ if(!M.still){const lag=[0,60,150,190,300,330,420,450];$$('.pod').forEach((p,i)=>{const b=$('button',p);b.animate([{transform:'translateY(-95vh) scale(.94,1.08)',easing:'cubic-bezier(.5,0,.9,.6)'},{transform:'translateY(0) scale(1.12,.86)',offset:.6,easing:'ease-out'},{transform:'translateY(-14px) scale(.98,1.03)',offset:.78,easing:'ease-in'},{transform:'none'}],{duration:640,delay:120+(lag[i]??480),fill:'backwards',easing:'cubic-bezier(.25,.8,.4,1)'});$('.tag',p).animate([{opacity:0},{opacity:1}],{duration:160,delay:560+(lag[i]??480),fill:'backwards'})})}}
 function label(p,c){$('.tag',p).innerHTML=`<small>${c.itemName}</small>${M.esc(c.brand)}`}
 function pop(id){if(S.open[id])return;S.open[id]=1;const c=M.cards[id],p=$(`[data-p="${id}"]`),b=$('button',p),bag=$('.bagg',p);M.buzz(12);
  if(M.still){p.classList.add('open');label(p,c);return}
@@ -247,9 +248,9 @@ function pop(id){if(S.open[id])return;S.open[id]=1;const c=M.cards[id],p=$(`[dat
 }
 function memo(){S.scene='memo';const {both,one}=M.match(S.mine);both.forEach(c=>S.open[c.id]=1);
  app.innerHTML=`<section class="scene memo"><div class="rev"><div class="w"><h1>${M.me}와 ${M.you}의<br>장보기 메모</h1><div class="sack"><svg viewBox="0 0 58 62" aria-hidden="true"><path d="M8 18h42l5 40H3z" fill="#D9A05B" stroke="${I}" stroke-width="4" stroke-linejoin="round"/><path d="M19 26V14a10 10 0 0 1 20 0v12" fill="none" stroke="${I}" stroke-width="4" stroke-linecap="round"/></svg><span class="d" id="cnt" role="status"></span></div><ul class="rows">${both.map(c=>`<li class="row ${S.done[c.id]?'done':''}" data-w="${c.id}"><button class="tick" aria-pressed="${!!S.done[c.id]}" aria-label="${M.esc(c.brand)} 담기">${guy(c,{open:1})}</button><div><span>${c.itemName}</span><b>${M.esc(c.brand)}</b><a href="${M.eUrl(c)}" target="_blank" rel="noopener">AI 6곳 중 ${c.n}곳이 추천한 근거</a></div></li>`).join('')||'<li>둘 다 태운 물건이 생기면 여기에 적혀요.</li>'}</ul><details><summary>메모에 못 들어온 물건 ${one.length}개</summary><ul>${one.map(({c,why})=>`<li><a href="${M.eUrl(c)}" target="_blank" rel="noopener">${c.itemName}, ${M.esc(c.brand)}</a><span>${why}</span></li>`).join('')}</ul></details><p class="src">${M.source()}</p></div></div><div class="foot"><button class="btn" id="re">다시 고르기</button><button class="btn red" id="sh">${M.you}에게 결과 보내기</button></div></section>`;
- const cnt=()=>{const d=both.filter(c=>S.done[c.id]).length;$('#cnt').textContent=both.length&&d===both.length?'다 담았어요':`${both.length}개 중 ${d}개 담음`};cnt();
+ const cnt=()=>{const d=both.filter(c=>S.done[c.id]).length;$('#cnt').textContent=both.length&&d===both.length?'다 담았어요':d?`${both.length}개 중 ${d}개 담음`:both.length?'산 물건을 눌러 담으세요':'아직 비었어요'};cnt();
  $('#re').onclick=()=>{S.mine={};S.open={};S.done={};S.round=0;pick()};$('#sh').onclick=()=>M.share(both);
- $$('.tick').forEach(b=>b.onclick=()=>{const li=b.closest('.row'),id=+li.dataset.w,on=!S.done[id];S.done[id]=on;b.setAttribute('aria-pressed',on);M.buzz();cnt();
+ $$('.row').forEach(l=>l.onclick=e=>{if(!e.target.closest('a,button'))$('.tick',l).click()});$$('.tick').forEach(b=>b.onclick=()=>{const li=b.closest('.row'),id=+li.dataset.w,on=!S.done[id];S.done[id]=on;b.setAttribute('aria-pressed',on);M.buzz();cnt();
   if(on&&!M.still){const s=$('svg',b),r=s.getBoundingClientRect(),t=$('.sack svg').getBoundingClientRect(),g=s.cloneNode(true);Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:40,pointerEvents:'none',overflow:'visible'});document.body.append(g);const dx=t.left+t.width/2-r.left-r.width/2,dy=t.top-r.top-r.height*.2;
    g.animate([{transform:'none',easing:'cubic-bezier(.3,.7,.5,1)'},{transform:`translate(${dx*.5}px,${Math.min(0,dy)-60}px) scale(.8) rotate(-14deg)`,offset:.5,easing:'cubic-bezier(.5,0,.8,.6)'},{transform:`translate(${dx}px,${dy}px) scale(.35) rotate(0)`}],{duration:440}).finished.then(()=>{g.remove();$('.sack svg')?.animate([{transform:'none'},{transform:'scale(1.16,.88)'},{transform:'scale(.95,1.08)'},{transform:'none'}],{duration:300,easing:'ease-out'})})}
   li.classList.toggle('done',on)})}
