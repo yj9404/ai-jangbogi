@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;background:#888;display:flex;gap:8px;flex-wrap:wrap}iframe{border:0;background:#fff}pre{position:fixed;left:0;bottom:0;background:#fff;margin:0;font-size:12px;max-width:100%;white-space:pre-wrap}</style><body><script>
+const q=new URLSearchParams(location.search);const u=q.get('u')||'/';
+for(const s of (q.get('s')||'390x796').split(',')){const [w,h]=s.split('x');const f=document.createElement('iframe');f.width=w;f.height=h;f.src=u;document.body.append(f);
+if(q.has('e'))f.onload=()=>{const W=f.contentWindow;const p=document.createElement('pre');document.body.append(p);W.onerror=(m,s,l,c,e)=>{p.textContent+=m+' '+l+':'+c+' '+(e&&e.stack||'')+'\n'};W.addEventListener('unhandledrejection',e=>p.textContent+='rej '+(e.reason&&e.reason.stack)+'\n');const t=W.document.createElement('script');t.src='/app.js?'+Date.now();W.document.body.append(t)}}
+</script>
