@@ -12,3 +12,7 @@ CREATE TABLE IF NOT EXISTS pairs (
   b_picks TEXT,
   checks TEXT NOT NULL DEFAULT '{}'
 );
+
+-- 매주 GenRank에서 받아 가공한 후보 데이터(최근 4주만 둔다)와 갱신 기록
+CREATE TABLE IF NOT EXISTS datasets (week TEXT PRIMARY KEY, built_at INTEGER NOT NULL, json TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);

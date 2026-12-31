@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { maskReason, sentences, MASK } from '../lib/mask.mjs';
+import { maskReason, sentences, MASK } from '../../src/mask.js';
 
 const answer = `신혼집 냉장고로는 아래를 추천해요.
 
@@ -38,4 +38,15 @@ test('영문 표기도 대소문자 상관없이 가린다', () => {
 
 test('문장 나누기는 마크다운을 걷어 낸다', () => {
   assert.deepEqual(sentences('- **a** 좋아요. 정말요!\n2) b'), ['a 좋아요.', '정말요!', 'b']);
+});
+
+test('제품명 entity의 브랜드 첫 낱말도 가린다', () => {
+  const t = '캐리어는 설치비 포함 가격이 낮아서 원룸에 달기 좋다는 평이 많습니다.';
+  const r = maskReason(t, ['캐리어 인버터 벽걸이'], ['LG 휘센']);
+  assert.ok(r && !r.includes('캐리어'), r);
+});
+
+test('표 한 줄이나 이름만 남는 문장은 버린다', () => {
+  assert.equal(maskReason('| 1순위 | 가람전자 X1 | 약 66만 원 |', ['가람전자 X1']), null);
+  assert.equal(maskReason('4인 가족용 바스켓형: 가람전자 X1', ['가람전자 X1']), null);
 });

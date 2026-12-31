@@ -24,6 +24,18 @@ export function sentences(text) {
     .filter(Boolean);
 }
 
+// 제품명 entity("캐리어 인버터 벽걸이")에서 브랜드로 보이는 첫 낱말("캐리어")을 뽑는다.
+// 답변이 제품명 대신 브랜드만 쓰는 경우에도 가리려고 쓴다.
+const GENERIC = new Set(['인버터', '벽걸이', '대용량', '오븐형', '시리즈', '프리미엄', '스텐', '올스텐', '슬림', '미니', '플러스', '스탠다드', '신제품', '무선', '로봇', '올인원', '저당', '고농축', '실내건조', '가성비', '국내', '해외', '정품']);
+export function brandStems(names) {
+  const out = new Set();
+  for (const n of names) {
+    const first = String(n ?? '').replace(/[()[\]]/g, ' ').trim().split(/\s+/)[0] ?? '';
+    if (first.length >= 2 && !/\d/.test(first) && !GENERIC.has(first) && first !== n) out.add(first);
+  }
+  return [...out];
+}
+
 function nameRe(names) {
   const list = [...new Set(names.filter((n) => n && n.length >= 2))].sort((a, b) => b.length - a.length);
   return list.length ? new RegExp(list.map(escapeRe).join('|'), 'gi') : null;
@@ -31,9 +43,11 @@ function nameRe(names) {
 
 // names: 이 브랜드의 이름들(한글·영문 표기), others: 다른 후보 브랜드 이름들(같이 가린다)
 export function maskReason(text, names, others = [], { min = 12, max = 120 } = {}) {
-  const mine = nameRe(names);
+  const ownAll = [...names, ...brandStems(names)];
+  const mine = nameRe(ownAll);
   if (!mine) return null;
-  const other = nameRe(others.filter((o) => !names.some((n) => n.toLowerCase() === o.toLowerCase())));
+  const otherAll = [...others, ...brandStems(others)];
+  const other = nameRe(otherAll.filter((o) => !ownAll.some((n) => n.toLowerCase() === o.toLowerCase())));
   const ss = sentences(text);
   const scored = [];
   for (let i = 0; i < ss.length; i++) {
@@ -55,8 +69,11 @@ export function maskReason(text, names, others = [], { min = 12, max = 120 } = {
     let masked = s.replace(mine, MASK);
     if (other) masked = masked.replace(other, MASK);
     masked = masked.replace(/\s+/g, ' ').trim();
+    masked = masked.replace(/^(?:추천|특징|장점|이유)\s*[:：]\s*/, '');
     const len = masked.length;
-    if (len < min || masked.replaceAll(MASK, '').trim().length < min - 4) continue;
+    const bare = masked.replaceAll(MASK, '').replace(/[\s,.:·()-]/g, '');
+    const masks = masked.split(MASK).length - 1;
+    if (len < min || bare.length < min - 2 || masks > 2 || /[|｜]/.test(masked)) continue;
     // 점수: 다른 브랜드를 안 섞은 문장, 적당한 길이, 이유가 드러나는 말을 앞에 둔다.
     let score = 0;
     if (!mentionsOther) score += 4;

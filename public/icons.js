@@ -11,6 +11,10 @@ window.ICONS = {
   우유: '<path d="M22 14h20v40a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3z" class="f"/><path d="M22 14l4-8h12l4 8"/><rect x="26" y="28" width="12" height="14" rx="2" class="w"/>',
   세탁세제: '<path d="M18 16h28l2 8v30a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V24z" class="f"/><rect x="24" y="6" width="12" height="10" rx="2" class="k"/><path d="M40 10h6v6"/><rect x="22" y="30" width="20" height="14" rx="3" class="w"/>',
   키친타월: '<ellipse cx="32" cy="12" rx="14" ry="5" class="w"/><path d="M18 12v40c0 3 6 5 14 5s14-2 14-5V12" class="f"/><ellipse cx="32" cy="12" rx="4" ry="1.5" class="k"/><path d="M46 30v20" class="t"/>',
+  침구: '<rect x="6" y="30" width="52" height="20" rx="5" class="f"/><path d="M6 40h52" class="t"/><rect x="10" y="18" width="20" height="13" rx="5" class="w"/><rect x="34" y="18" width="20" height="13" rx="5" class="w"/><path d="M10 50v4M54 50v4"/>',
+  식기세척기: '<rect x="12" y="6" width="40" height="52" rx="5" class="f"/><path d="M12 16h40"/><circle cx="19" cy="11" r="1.6" class="k"/><rect x="38" y="9" width="9" height="4" rx="2" class="k"/><path d="M20 34h24M20 42h24" class="t"/><rect x="18" y="24" width="28" height="26" rx="3" class="w t"/>',
+  이사: '<rect x="4" y="18" width="34" height="28" rx="3" class="f"/><path d="M38 26h12l8 10v10H38z" class="w"/><circle cx="16" cy="48" r="5" class="w"/><circle cx="48" cy="48" r="5" class="w"/><path d="M12 28h16M12 34h12" class="t"/>',
+  생수: '<path d="M26 6h12v6l4 6v38a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3V18l4-6z" class="f"/><path d="M26 12h12"/><path d="M22 28h20M22 44h20" class="t"/><path d="M32 33c-3 4-3 6 0 7 3-1 3-3 0-7z" class="k"/>',
   _기본: '<path d="M14 22h36l-3 32H17z" class="f"/><path d="M24 22c0-8 16-8 16 0"/>',
 };
 window.icon = function (item, cls) {

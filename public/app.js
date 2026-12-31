@@ -63,12 +63,12 @@ async function home() {
   if (!meta.situations.length) return failed(new Error('이번 주 측정에서 쓸 수 있는 후보가 없어요. 다음 주에 다시 와 주세요.'), home);
   if (!meta.situations.some((s) => s.id === chosen)) chosen = meta.situations[0].id;
   const s = meta.situations.find((x) => x.id === chosen);
-  const hero = s.items.slice(0, 4);
+  const hero = s.items.slice(0, 4).map((it, i) => ({ it, ic: (s.icons || [])[i] || it }));
   const tags = ['<span class="tag">브랜드 ?</span>', '<span>둘 다 담음</span>', '<span class="tag">브랜드 ?</span>', '<span>한 명만</span>'];
   render(`<section class="screen home">
     <header class="top"><span class="logo">AI 장보기 매칭</span><span>${esc(meta.week)} 주 AI 답변</span></header>
     ${sampleNote(meta.sample)}
-    <div class="hero" aria-hidden="true">${hero.map((it, i) => `<div class="tile">${icon(it)}<span class="name"><b>${esc(it)}</b>${tags[i]}</span></div>`).join('')}</div>
+    <div class="hero" aria-hidden="true">${hero.map((h, i) => `<div class="tile">${icon(h.ic)}<span class="name"><b>${esc(h.it)}</b>${tags[i]}</span></div>`).join('')}</div>
     <h1>둘 다 담은 것만<br>장바구니로</h1>
     <p class="lead">AI가 추천한 이유만 보고 각자 담거나 빼요. 브랜드는 다 고른 뒤 공개.</p>
     <div class="grow"></div>
@@ -122,7 +122,7 @@ function pick(deck, onDone) {
       <header class="top"><span class="logo" style="font-size:19px">${esc(situation.label)}</span>
         <span class="bar" role="img" aria-label="${cards.length}장 중 ${i + 1}번째">${cards.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'now' : ''}"></i>`).join('')}</span></header>
       <article class="card" id="card">
-        <div class="pic">${icon(c.item)}<span class="tag">${esc(c.item)}</span><span class="ai">${c.aiCount}<small>/${c.aiTotal} AI</small></span>
+        <div class="pic">${icon(c.icon || c.item)}<span class="tag">${esc(c.item)}</span><span class="ai">${c.aiCount}<small>/${c.aiTotal} AI</small></span>
           <span class="stamp like" id="st-like">담기</span><span class="stamp pass" id="st-pass">빼기</span></div>
         <div class="body">
           <p class="reason">${html}</p>
@@ -175,7 +175,7 @@ function swipe(card, decide) {
   card.onpointerup = end; card.onpointercancel = end;
 }
 
-async function deckFor(sid) { return api(`/api/cards?s=${encodeURIComponent(sid)}`); }
+async function deckFor(sid, week) { return api(`/api/cards?s=${encodeURIComponent(sid)}${week ? `&w=${encodeURIComponent(week)}` : ''}`); }
 
 // ── 혼자 체험 ──────────────────────────────────────────
 async function solo(sid) {
@@ -185,7 +185,7 @@ async function solo(sid) {
   pick(deck, async (picks) => {
     loading('가상 상대도 고르는 중이에요.');
     try {
-      const r = await api('/api/solo', { s: sid, picks });
+      const r = await api('/api/solo', { s: sid, w: deck.week, picks });
       const key = `jb:solo:${sid}`;
       const view = { ...r, mode: 'solo', checks: store.get(key) || {} };
       view.onCheck = (id, on) => { if (on) view.checks[id] = 'a'; else delete view.checks[id]; store.set(key, view.checks); };
@@ -211,7 +211,7 @@ async function pairPage(id) {
   }
   if (!v.done[seat]) {
     let deck;
-    try { deck = await deckFor(v.situation.id); } catch (e) { return failed(e, () => pairPage(id)); }
+    try { deck = await deckFor(v.situation.id, v.week); } catch (e) { return failed(e, () => pairPage(id)); }
     return pick(deck, async (picks) => {
       loading('고른 카드를 보내는 중이에요.');
       try { await api(`/api/pairs/${id}/picks`, { t: mine.token, picks }); pairPage(id); }
@@ -289,7 +289,7 @@ function result(v) {
     const total = r.matched.length;
     const tile = (c) => `<label class="tile ${v.checks[c.id] ? 'done' : ''}">
       ${editable ? `<input type="checkbox" data-id="${esc(c.id)}" ${v.checks[c.id] ? 'checked' : ''} aria-label="${esc(c.item)} ${esc(c.brand)} 샀어요">` : ''}
-      ${icon(c.item)}<span class="item">${esc(c.item)} · AI ${c.aiCount}/${c.aiTotal}</span><span class="brand">${esc(c.brand)}</span>
+      ${icon(c.icon || c.item)}<span class="item">${esc(c.item)} · AI ${c.aiCount}/${c.aiTotal}</span><span class="brand">${esc(c.brand)}</span>
       <span class="links"><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">GenRank 제품</a><a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">AI 답변</a></span></label>`;
     const one = [...r.onlyA.map((c) => ({ ...c, who: n.a })), ...r.onlyB.map((c) => ({ ...c, who: n.b })), ...r.vetoed.map((c) => ({ ...c, who: `${c.by === 'a' ? n.a : c.by === 'b' ? n.b : '둘 다'} 거부권` }))];
     render(`<section class="screen">
@@ -325,7 +325,7 @@ function memo(v) {
       <h1 style="font-size:34px">${left ? `${left}개 남았어요` : '다 샀어요'}</h1>
       <div class="memo">${rows.map((c) => `<label class="${v.checks[c.id] ? 'done' : ''}">
         <input type="checkbox" data-id="${esc(c.id)}" ${v.checks[c.id] ? 'checked' : ''} ${v.mode === 'view' ? 'disabled' : ''}>
-        ${icon(c.item)}<span class="t"><b>${esc(c.brand)}</b><span>${esc(c.item)} · ${esc(c.reason)}</span></span>
+        ${icon(c.icon || c.item)}<span class="t"><b>${esc(c.brand)}</b><span>${esc(c.item)} · ${esc(c.reason)}</span></span>
         <span class="who">${v.checks[c.id] ? `${esc(v.checks[c.id] === 'b' ? n.b : n.a)} 체크` : ''}</span></label>`).join('')}</div>
       <p class="note">${v.mode === 'pair' ? '체크하면 상대 화면에도 몇 초 안에 반영돼요.' : '체크한 내용은 이 기기에 저장돼요.'}</p>
       <div class="grow"></div>
