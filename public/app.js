@@ -46,7 +46,7 @@ function drag(el, { start, move, end, slop = 6 }) {
       if (!live) { if (Math.hypot(dx, dy) < slop) return; live = true; try { el.setPointerCapture(e.pointerId); } catch {} start?.(e); }
       const t = performance.now(), dt = Math.max(8, t - lt);
       vx = (ev.clientX - lx) / dt * 1000; vy = (ev.clientY - ly) / dt * 1000; lx = ev.clientX; ly = ev.clientY; lt = t;
-      move?.({ dx, dy, vx, vy, x: ev.clientX, y: ev.clientY });
+      move?.({ id: e.pointerId, dx, dy, vx, vy, x: ev.clientX, y: ev.clientY });
     };
     const up = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -54,7 +54,7 @@ function drag(el, { start, move, end, slop = 6 }) {
       if (!live) return;
       const cancel = ev.type === 'pointercancel', rested = cancel || performance.now() - lt > 50;
       el._dragged = true; setTimeout(() => { el._dragged = false; }, 30);
-      end?.({ dx: ev.clientX - x0, dy: ev.clientY - y0, vx: rested ? 0 : vx, vy: rested ? 0 : vy, x: ev.clientX, y: ev.clientY, cancel });
+      end?.({ id: e.pointerId, dx: ev.clientX - x0, dy: ev.clientY - y0, vx: rested ? 0 : vx, vy: rested ? 0 : vy, x: ev.clientX, y: ev.clientY, cancel });
     };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
@@ -445,22 +445,36 @@ async function ready(view) {
   text('문을 당겨 열어 보세요', n ? `둘 다 남긴 ${n}개가 안에 있어요.` : '이번에는 겹친 쪽지가 없어요.');
   $('#col').innerHTML = '<button class="btn main" id="op">냉장고 열기</button>';
   let swung = false, hint;
+  // 닫힌 문은 안으로 꺾이지 않는다. 안쪽으로 밀면 냉장고가 손가락 쪽으로 조금 밀렸다가 돌아온다
+  const shut = (a) => setDoor(Math.max(0, a));
+  const nudge = (x) => { $('#fr').style.transform = x ? `translateX(calc(-50% + ${x.toFixed(1)}px))` : ''; };
   const swing = (v) => {
     if (swung) return; swung = true; hint?.stop(); $('#col').innerHTML = ''; buzz(14);
-    spring({ from: ang, to: 112, v: Math.max(v, 140), k: 52, c: 12.5, on: setDoor });
+    spring({ from: ang, to: 112, v: clamp(v, 140, 420), k: 52, c: 12.5, on: setDoor });
     if (!still()) $('.in').animate([{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }, { opacity: 0.6 }, { opacity: 1 }], { duration: 420, delay: 180 });
     setTimeout(() => stepIn(view), still() ? 0 : 900);
   };
   $('#op').onclick = () => swing(0);
   const sp = $('.space');
   sp.style.touchAction = 'none';
-  let a0 = 0, side = 1;
+  let a0 = 0, side = 1, grab = null, push = 0;
   drag(sp, {
-    start(e) { hint?.stop(); a0 = ang; const r = $('#fr').getBoundingClientRect(); side = e.clientX < r.left + r.width / 2 ? -1 : 1; },
-    move(p) { if (swung) return; const a = a0 + p.dx * side * 0.75; setDoor(a < 0 ? 0 : a > 112 ? 112 + rubber(a - 112, 40) : a); },
-    end(p) { if (swung) return; const v = p.vx * side * 0.75; if ((ang > 38 && v > -150) || v > 220) swing(v); else hint = spring({ from: ang, to: 0, v, k: 180, c: 22, on: setDoor }); },
+    start(e) { if (grab !== null) return; grab = e.pointerId; hint?.stop(); a0 = ang; const r = $('#fr').getBoundingClientRect(); side = e.clientX < r.left + r.width / 2 ? -1 : 1; },
+    move(p) {
+      if (swung || p.id !== grab) return;
+      const a = a0 + p.dx * side * 0.75;
+      shut(a > 112 ? 112 + rubber(a - 112, 40) : a);
+      push = a < 0 && !still() ? rubber(a, 14) * side : 0; nudge(push);
+    },
+    end(p) {
+      if (p.id !== grab) return; grab = null;
+      if (push) { spring({ from: push, to: 0, k: 320, c: 26, on: nudge }); push = 0; }
+      if (swung) return;
+      const v = p.vx * side * 0.75;
+      if ((ang > 38 && v > -150) || (ang > 0 && v > 220)) swing(v); else hint = spring({ from: ang, to: 0, v: ang > 0 ? v : 0, k: 180, c: 22, on: shut });
+    },
   });
-  if (!still()) hint = spring({ from: 0, to: 0, v: 70, k: 120, c: 9, on: (a) => setDoor(Math.max(0, a)) });
+  if (!still()) hint = spring({ from: 0, to: 0, v: 70, k: 120, c: 9, on: shut });
 }
 async function stepIn(view) {
   const el = $('.room');
