@@ -6,8 +6,10 @@ import { cleanPicks, match, virtualPicks } from './match.js';
 import { buildDataset, VERSION } from './build.js';
 import { BY_QUESTION, GROUPS, ITEM, ITEMS, MAX_ITEMS, PRESETS, spread } from './items.js';
 import { gr } from './genrank.js';
-import { countFacts, FACTS_V } from './facts.js';
-import { withMeta, homeMeta, presetMeta, itemPage, sitemap } from './pages.js';
+import { cardFact, countFacts, FACTS_V, publicFact, summary, usable } from './facts.js';
+import { homeBody } from './home.js';
+import { icon } from './icons.js';
+import { withMeta, homeMeta, presetMeta, itemPage, sitemap, homeLd } from './pages.js';
 
 // 예전 모양(상황별 카드)으로 저장된 주도 읽는다. 질문 주소로 품목을 찾아 새 모양으로 바꾼다.
 function modern(d) {
@@ -20,11 +22,11 @@ function modern(d) {
   return { week: d.week, sample: d.sample, builtAt: d.builtAt, tried: Object.keys(n), candidates, skipped: d.skipped ?? [] };
 }
 // 카드가 두 장 이상 나온 품목만 고를 수 있다(한 장이면 고를 게 없다).
-const wrap = (raw, source) => {
+const wrap = (raw, source, facts) => {
   const data = modern(raw), byKey = new Map();
   for (const c of data.candidates) if (ITEM.has(c.key)) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
   for (const [k, v] of byKey) if (v.length < 2) byKey.delete(k);
-  return { data, source, byKey, items: ITEMS.filter((i) => byKey.has(i.key)) };
+  return { data, source, byKey, facts: facts ?? {}, items: ITEMS.filter((i) => byKey.has(i.key)) };
 };
 const BUNDLED = wrap(bundled, 'bundle');
 const memo = { at: 0, latest: null, weeks: new Map() };
@@ -41,7 +43,8 @@ async function getDataset(env, week, need) {
   // 배포 직후 첫 요청이 가끔 실패해서 한 번 더 읽는다. 그래도 안 되면 가짜 데이터로 때우지 않고 오류 화면을 보인다.
   const row = await read().catch(async (e) => { console.error('dataset', e); await ensureSchema(env.DB); return read(); });
   if (row) {
-    const ds = wrap(JSON.parse(row.json), 'genrank');
+    const facts = await readMeta(env.DB, factsKey(row.week)).catch(() => null); // 센 숫자가 없어도 쪽지는 그대로 보인다
+    const ds = wrap(JSON.parse(row.json), 'genrank', facts?.items);
     memo.weeks.set(row.week, ds);
     if (!week) { memo.latest = ds; memo.at = Date.now(); }
     return ds;
@@ -78,25 +81,28 @@ async function pages(req, env, url) {
   const p = url.pathname.replace(/\/+$/, '') || '/';
   const html = (body, maxAge = 300) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
   // 브라우저의 If-None-Match를 넘기면 바뀐 카드 대신 304가 갈 수 있어서 새 요청으로 받고, 검증값도 지운다.
-  const app = async (boot) => {
+  // seed: 처음 담아 둘 묶음. 주면 품목 고르기 화면을 서버에서 그려 보낸다(스크립트 없이도 읽힌다).
+  const app = async (boot, seed) => {
     const r = await env.ASSETS.fetch(new Request(`${origin}/`));
     const h = new Headers(r.headers);
     h.delete('etag'); h.delete('last-modified'); h.set('cache-control', 'no-cache');
     const res = new Response(r.body, { status: r.status, headers: h });
     if (!boot) return res;
     // 첫 화면 카드를 HTML에 같이 실어, 불러오는 화면 없이 바로 쪽지가 보이게 한다(브랜드명은 넣지 않는다).
-    return new HTMLRewriter().on('#boot', { element(el) { el.setInnerContent(JSON.stringify(boot).replace(/</g, '\\u003c'), { html: true }); } }).transform(res);
+    const rw = new HTMLRewriter();
+    if (seed && boot.items.length) rw.on('#app', { element(el) { el.setInnerContent(homeBody(boot, { icon, seed: seed.id, ssr: true }), { html: true }); } }).on('head', { element(el) { el.append(homeLd(boot, `${origin}${p}`), { html: true }); } });
+    return rw.on('#boot', { element(el) { el.setInnerContent(JSON.stringify(boot).replace(/</g, '\\u003c'), { html: true }); } }).transform(res);
   };
   if (p === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /p/\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (p === '/sitemap.xml') return new Response(sitemap(await getDataset(env), origin), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   // 카드를 못 읽으면 앱이 /api/cards를 다시 불러 오류 화면과 [다시 시도]를 보인다.
-  if (p === '/') return withMeta(await app(await getDataset(env).then(allCards).catch(() => null)), { ...homeMeta(), url: `${origin}/`, image });
+  if (p === '/') return withMeta(await app(...await getDataset(env).then((ds) => [allCards(ds), !url.searchParams.has('i') && presets(ds)[0]]).catch(() => [null])), { ...homeMeta(), url: `${origin}/`, image });
   let m = p.match(/^\/s\/([a-z]+)$/);
   if (m) {
     const ds = await getDataset(env);
     const s = presets(ds).find((x) => x.id === m[1]);
     if (!s) return null;
-    return withMeta(await app(allCards(ds)), { ...presetMeta(s), url: `${origin}/s/${s.id}`, image });
+    return withMeta(await app(allCards(ds), s), { ...presetMeta(s), url: `${origin}/s/${s.id}`, image });
   }
   m = p.match(/^\/q\/([^/]+)$/);
   if (m) {
@@ -137,10 +143,13 @@ function mustChoose(ds, spec) {
   return items;
 }
 const presets = (ds) => PRESETS.map((p) => ({ ...p, items: p.items.filter((k) => ds.byKey.has(k)) })).filter((p) => p.items.length);
-const publicItem = ({ key, item, icon, group }) => ({ key, item, icon, group });
+const publicItem = (ds) => ({ key, item, icon, group, question }) => ({ key, item, icon, group, question, fact: publicFact(ds.facts[key]) });
 const cardsOf = (ds, items) => items.flatMap((i) => ds.byKey.get(i.key));
-const deckOf = (ds, items) => ({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem), cards: cardsOf(ds, items).map(publicCard) });
-const allCards = (ds) => ({ ...deckOf(ds, ds.items), groups: GROUPS, presets: presets(ds), max: MAX_ITEMS });
+const deckOf = (ds, items) => ({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem(ds)), cards: cardsOf(ds, items).map((c) => publicCard(ds, c)) });
+const allCards = (ds) => {
+  const d = deckOf(ds, ds.items);
+  return { ...d, sum: summary(d.items.map((i) => ({ fact: i.fact, question: ds.byKey.get(i.key)[0].questionText }))), groups: GROUPS, presets: presets(ds), max: MAX_ITEMS };
+};
 
 // 매시 15분 예약 실행. 이번 주(일요일 시작) 카드가 다 있으면 GenRank를 부르지 않는다.
 // 새 측정 주가 끝났으면 전 품목을 한 번에 받고, 이번 주에 아직 못 받은 품목이 있으면 그 품목만 받아 보탠다.
@@ -223,7 +232,7 @@ async function refreshFacts(env) {
   if (!row || row.week < lastSundayKST()) return { status: 'no_week' };
   const old = await readMeta(db, factsKey(row.week)), have = old?.v === FACTS_V ? old.items : {};
   const first = new Set(PRESETS.flatMap((p) => p.items));
-  const missing = spread(ITEMS.filter((i) => !(have[i.key]?.t4 >= 0))).sort((a, b) => first.has(b.key) - first.has(a.key)); // 묶음에 든 품목부터
+  const missing = spread(ITEMS.filter((i) => !usable(have[i.key]))).sort((a, b) => first.has(b.key) - first.has(a.key)); // 묶음에 든 품목부터
   if (!missing.length) return { status: 'fresh', week: row.week };
   const now = Date.now(), nextTry = (await readMeta(db, FACTS_TRY)) ?? 0;
   if (now < nextTry) return { status: 'throttled', left: missing.length, nextTry: new Date(nextTry).toISOString() };
@@ -237,7 +246,7 @@ async function refreshFacts(env) {
     }
     const ok = (res.results ?? []).filter((r) => r.week_start === row.week);
     const items = await saveFacts(db, row.week, ok);
-    const left = ITEMS.filter((i) => !(items[i.key]?.t4 >= 0)).length;
+    const left = ITEMS.filter((i) => !usable(items[i.key])).length;
     await setMeta(db, FACTS_TRY, String(left ? now + 60e3 : 0));
     memo.at = 0; memo.latest = null; memo.weeks.delete(row.week);
     const done = { status: 'updated', got: ok.length, left };
@@ -294,6 +303,13 @@ async function api(req, env, url) {
     return json(spec ? deckOf(ds, mustChoose(ds, spec)) : allCards(ds), 200, 60);
   }
 
+  // 지난 장보기 메모에 오른 제품이 이번 주에도 추천에 있는지. 이름은 이미 결과에서 본 사람이 보낸다.
+  if (m === 'POST' && parts[1] === 'again') {
+    const body = await readBody(req), ds = await getDataset(env);
+    const list = (Array.isArray(body.list) ? body.list : []).slice(0, 40);
+    return json({ week: ds.data.week, now: list.map(({ key, slug } = {}) => { const f = ds.facts[key]; return usable(f) ? { n: f.ents[slug]?.[0] ?? 0, a: f.a } : null; }) });
+  }
+
   if (m === 'POST' && parts[1] === 'solo') {
     const body = await readBody(req);
     const ds = await getDataset(env, body.w || undefined, body.i);
@@ -301,7 +317,7 @@ async function api(req, env, url) {
     const cards = cardsOf(ds, items);
     const mine = cleanPicks(body.picks, cards.map((c) => c.id));
     const partner = virtualPicks(cards, `${items.map((i) => i.key)}:${Number(body.n) || 0}`);
-    return json({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem), names: { a: '나', b: '가상 상대' }, result: reveal(match(cards, mine, partner)) });
+    return json({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem(ds)), names: { a: '나', b: '가상 상대' }, result: reveal(ds, match(cards, mine, partner)) });
   }
 
   if (parts[1] === 'pairs') {
@@ -375,23 +391,24 @@ function ensureSchema(db) {
 function pairView(ds, row, seat) {
   const a = parse(row.a_picks), b = parse(row.b_picks);
   const view = {
-    id: row.id, week: ds.data.week, sample: !!ds.data.sample, items: chosen(ds, row.situation).map(publicItem), seat,
+    id: row.id, week: ds.data.week, sample: !!ds.data.sample, items: chosen(ds, row.situation).map(publicItem(ds)), seat,
     names: { a: row.a_name || '나', b: row.b_name || '상대' },
     joined: !!row.b_token, done: { a: !!a, b: !!b },
     checks: parse(row.checks) ?? {},
   };
-  if (a && b) view.result = reveal(match(cardsOf(ds, chosen(ds, row.situation)), a, b));
+  if (a && b) view.result = reveal(ds, match(cardsOf(ds, chosen(ds, row.situation)), a, b));
   return view;
 }
 
 // 결과에서만 브랜드명과 GenRank 링크 재료를 연다.
-const revealCard = (c) => ({ ...publicCard(c), brand: c.brand, entitySlug: c.entitySlug, categoryKey: ITEM.get(c.key).category });
-function reveal(r) {
-  return { matched: r.matched.map(revealCard), onlyA: r.onlyA.map(revealCard), onlyB: r.onlyB.map(revealCard), vetoed: r.vetoed.map((c) => ({ ...revealCard(c), by: c.by })), likedA: r.likedA, likedB: r.likedB };
+const revealCard = (ds) => (c) => ({ ...publicCard(ds, c), brand: c.brand, entitySlug: c.entitySlug, categoryKey: ITEM.get(c.key).category });
+function reveal(ds, r) {
+  const open = revealCard(ds);
+  return { matched: r.matched.map(open), onlyA: r.onlyA.map(open), onlyB: r.onlyB.map(open), vetoed: r.vetoed.map((c) => ({ ...open(c), by: c.by })), likedA: r.likedA, likedB: r.likedB };
 }
-function publicCard(c) {
+function publicCard(ds, c) {
   const i = ITEM.get(c.key);
-  return { id: c.id, key: c.key, item: i.item, icon: i.icon, reason: c.reason, ai: c.ai, aiCount: c.aiCount, aiTotal: c.aiTotal, questionSlug: c.questionSlug, questionText: c.questionText };
+  return { id: c.id, key: c.key, item: i.item, icon: i.icon, reason: c.reason, ai: c.ai, aiCount: c.aiCount, aiTotal: c.aiTotal, questionSlug: c.questionSlug, questionText: c.questionText, ...cardFact(ds.facts[c.key], c.entitySlug) };
 }
 
 function seatOf(row, t) {

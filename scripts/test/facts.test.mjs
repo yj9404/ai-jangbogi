@@ -18,7 +18,21 @@ test('답 수, 금액을 말한 답 수, 제품 수, 4주 추천 횟수를 센�
     ],
     cells_4w: { cells: [{ entity_id: 1, model_id: 'a', trials: 4, mentions: 4 }, { entity_id: 1, model_id: 'b', trials: 3, mentions: 2 }, { entity_id: 2, model_id: 'a', trials: 4, mentions: 1 }, { entity_id: 9, model_id: 'a', trials: 4, mentions: 2 }] },
   });
-  assert.equal(f.a, 2); assert.equal(f.price, 1); assert.equal(f.review, 1); assert.equal(f.names, 2);
+  assert.equal(f.a, 2); assert.equal(f.price, 1); assert.equal(f.names, 2);
   assert.equal(f.t4, 7); assert.equal(f.all4, 3); assert.equal(f.once, 1);
   assert.deepEqual(f.ents, { g: [2, 6], n: [1, 1] });
+});
+
+import { cardFact, publicFact, summary, usable } from '../../src/facts.js';
+test('화면용 값: 제품 이름은 빼고, 4주를 못 채운 질문은 "지난 3주" 말을 하지 않고, 잘못 센 금액은 안 쓴다', () => {
+  const f = { a: 6, price: 0, names: 3, amt: [], t4: 24, all4: 9, once: 1, ents: { old: [2, 7], fresh: [1, 1] } };
+  assert.deepEqual(publicFact(f), { a: 6, price: 0, names: 3, t4: 24, all4: 9, once: 1 });
+  assert.deepEqual(cardFact(f, 'old'), { m4: 7, t4: 24, fresh: false });
+  assert.equal(cardFact(f, 'fresh').fresh, true); assert.deepEqual(cardFact(f, 'none'), {});
+  const young = { ...f, t4: 6 };
+  assert.deepEqual(publicFact(young), { a: 6, price: 0, names: 3 }); assert.deepEqual(cardFact(young, 'old'), {});
+  assert.equal(usable({ ...f, amt: ['2. 원'] }), false); assert.equal(publicFact(undefined), null);
+  const s = summary(Array.from({ length: 12 }, (_, i) => ({ fact: { ...publicFact(f), price: i ? 1 : 5 }, question: i ? '추천해 줘' : '가성비 좋은 거' })));
+  assert.deepEqual(s, { items: 12, names: 36, once: 12, priceItems: 12, ask: [5, 6], rest: [11, 66] });
+  assert.equal(summary([]), null);
 });

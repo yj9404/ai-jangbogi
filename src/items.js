@@ -49,9 +49,9 @@ export const MAX_ITEMS = 8; // 한 번에 고를 수 있는 품목 수(품목마
 
 // 한 번에 담기. 주소 /s/{id}로도 열린다.
 export const PRESETS = [
-  { id: 'weekly', label: '주간 장보기', who: '같이 사는 사람', items: ['ramen', 'water', 'detergent', 'tissue'] },
-  { id: 'moving', label: '이사 준비', who: '같이 이사하는 두 사람', items: ['mover', 'purifier', 'robot', 'aircleaner'] },
-  { id: 'newlywed', label: '신혼 살림', who: '신혼부부', items: ['washer', 'mattress', 'bedding', 'dishwasher'] },
+  { id: 'weekly', label: '주간 장보기', head: '마트 가기 전에', who: '같이 사는 사람', items: ['ramen', 'water', 'detergent', 'tissue'] },
+  { id: 'moving', label: '이사 준비', head: '이사 날 전에', who: '같이 이사하는 두 사람', items: ['mover', 'purifier', 'robot', 'aircleaner'] },
+  { id: 'newlywed', label: '신혼 살림', head: '살림 들이기 전에', who: '신혼부부', items: ['washer', 'mattress', 'bedding', 'dishwasher'] },
 ];
 
 // 한도가 모자라 일부만 받을 때, 한 분야에 몰리지 않게 분야마다 돌아가며 순서를 매긴다.

@@ -3,22 +3,19 @@
 export const FACTS_V = 1;
 
 // "2,980원", "11만 원대", "1만 2천원"처럼 숫자로 말한 금액. "50만원 이하"처럼 예산·조건으로 쓴 금액은 값으로 치지 않는다.
-const AMOUNT = /(\d[\d,.]*\s*(?:만|천)?(?:\s*\d[\d,]*\s*천?)?\s*원)(?![료래칙형목두산인단])(?:\s*대)?(\s*(?:이하|이내|미만|이상|아래|안쪽|예산|안에서|안으로|선에서))?/g;
+const AMOUNT = /(\d[\d,]*(?:\.\d+)?\s*(?:만|천)?(?:\s*\d[\d,]*\s*천?)?\s*원)(?![료래칙형목두산인단])(?:\s*대)?(\s*(?:이하|이내|미만|이상|아래|안쪽|예산|안에서|안으로|선에서))?/g;
 export function amounts(text) {
   return [...String(text).matchAll(AMOUNT)].filter((m) => !m[2]).map((m) => m[1].replace(/\s+/g, ' ').trim());
 }
-const WORDS = { review: /후기|리뷰|평점|별점/, con: /단점|아쉬운|아쉽|아쉬워/, shop: /이마트|홈플러스|롯데마트|코스트코|쿠팡|다이소|올리브영|컬리|편의점|트레이더스/ };
-
 // 질문 하나의 결과 → { a: 답한 AI 수, price: 금액을 말한 답 수, names: 이름 나온 제품 수,
 //   t4: 최근 4주 답 수, all4: 최근 4주에 이름 나온 제품 수, once: 4주 가운데 이번 주에만 나온 제품 수, ents: {slug: [이번 주 추천한 AI 수, 최근 4주 추천 횟수]} }
 export function countFacts(res) {
   const ok = (res.responses ?? []).filter((r) => r.status === 'ok' && r.response_text);
-  const out = { a: ok.length, price: 0, review: 0, con: 0, shop: 0, names: 0, amt: [], ents: {} };
+  const out = { a: ok.length, price: 0, names: 0, amt: [], ents: {} };
   const byId = new Map();
   for (const r of ok) {
     const won = amounts(r.response_text);
     if (won.length) { out.price++; out.amt.push(...won.slice(0, 3)); }
-    for (const [k, re] of Object.entries(WORDS)) if (re.test(r.response_text)) out[k]++;
     for (const e of r.entities ?? []) {
       const b = byId.get(e.id) ?? { slug: e.slug, ais: new Set() };
       b.ais.add(r.model_id); byId.set(e.id, b);
@@ -41,4 +38,25 @@ function last4w(c) {
     if (Number(x.mentions)) by.set(x.entity_id, (by.get(x.entity_id) ?? 0) + Number(x.mentions));
   }
   return { by, trials: [...t.values()].reduce((a, b) => a + b, 0) };
+}
+
+// 화면에 써도 되는 값인지. 처음 센 방식이 "2. 원료"를 금액으로 잘못 센 품목은 다시 받을 때까지 쓰지 않는다.
+export const usable = (f) => f?.t4 >= 0 && !f.amt?.some((x) => /\d\.\s/.test(x));
+// 4주를 꽉 채워 측정한 질문만 "지난 3주에 없던 이름"을 말할 수 있다.
+const full = (f) => f.t4 >= f.a * 4 - 2;
+const ASKS_PRICE = /가성비|만\s?원|견적|저렴|합리적/;
+
+// 품목 하나를 화면에 내보낼 모양으로. 제품 이름(ents)은 빼고 준다.
+export const publicFact = (f) => (usable(f) ? { a: f.a, price: f.price, names: f.names, ...(full(f) ? { t4: f.t4, all4: f.all4, once: f.once } : {}) } : null);
+// 쪽지 한 장: 최근 4주 답 t4개 가운데 m4개가 이 제품을 추천했다.
+export function cardFact(f, slug) {
+  const e = usable(f) && full(f) && f.ents[slug];
+  return e ? { m4: e[1], t4: f.t4, fresh: e[1] === e[0] } : {};
+}
+// 첫 화면에 쓰는 합계. items: [{ fact, question(질문 문장) }]
+export function summary(items) {
+  const l = items.filter((i) => i.fact?.t4), p = items.filter((i) => i.fact);
+  if (l.length < 10) return null;
+  const sum = (x, k) => x.reduce((n, i) => n + i.fact[k], 0), ask = p.filter((i) => ASKS_PRICE.test(i.question)), rest = p.filter((i) => !ask.includes(i));
+  return { items: l.length, names: sum(l, 'names'), once: sum(l, 'once'), priceItems: p.length, ask: [sum(ask, 'price'), sum(ask, 'a')], rest: [sum(rest, 'price'), sum(rest, 'a')] };
 }

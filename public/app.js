@@ -131,11 +131,9 @@ async function choose(first) {
   let sel = known(first).slice(0, ALL.max);
   if (!sel.length) sel = known(store.get('jb:items')).slice(0, ALL.max);
   if (!sel.length) sel = [...(ALL.presets[0]?.items ?? [ALL.items[0].key])];
-  app.innerHTML = `<section class="pick enamel choose ${ALL.sample ? 'has-sample' : ''}">${sampleNote(ALL.sample)}
-    <header class="head"><h1>오늘 뭐 살까요?</h1><p>고른 품목마다 AI가 추천한 이유가 쪽지로 붙어요. 둘 다 남긴 쪽지만 장보기 메모에 올라가요.</p>
-      <div class="chips" role="group" aria-label="한 번에 담기">${ALL.presets.map((p) => `<button data-p="${esc(p.id)}">${esc(p.label)}</button>`).join('')}</div></header>
-    <div class="door-scroll" id="ds">${ALL.groups.map((g) => { const l = ALL.items.filter((i) => i.group === g.id); return l.length ? `<section><h2 id="g-${g.id}">${esc(g.label)}</h2><ul class="mags" aria-labelledby="g-${g.id}">${l.map((i) => `<li><button data-k="${esc(i.key)}">${icon(i.icon, 0)}<span>${esc(i.item)}</span></button></li>`).join('')}</ul></section>` : ''; }).join('')}${src(ALL.week)}</div>
-    <div class="list"><div class="memo"><b id="n"></b><p id="lst" role="status"></p><button id="clear">비우기</button></div><button class="btn" id="go"></button></div></section>`;
+  // 처음에는 서버가 그려 온 화면을 그대로 쓰고, 다시 올 때는 같은 함수(src/home.js)로 그린다.
+  const ssr = $('.choose[data-ssr]');
+  if (ssr) ssr.removeAttribute('data-ssr'); else app.innerHTML = homeBody(ALL, { icon });
   const paintSel = () => {
     const l = ALL.items.filter((i) => sel.includes(i.key));
     $$('.mags button').forEach((b) => b.setAttribute('aria-pressed', sel.includes(b.dataset.k)));
@@ -143,6 +141,7 @@ async function choose(first) {
     $('#n').textContent = l.length ? `${l.length}개` : '';
     $('#lst').textContent = l.length ? names(l) : '살 것을 눌러 적어 주세요';
     $('#clear').hidden = !l.length;
+    const now = ALL.presets.find((p) => p.items.length === sel.length && p.items.every((k) => sel.includes(k))); if (now?.head) $('#when').textContent = now.head;
     const go = $('#go'); go.disabled = !l.length; go.textContent = l.length ? '이대로 쪽지 붙이기' : '품목을 골라 주세요';
   };
   $$('.mags button').forEach((b) => { b.onclick = () => {
@@ -160,10 +159,33 @@ async function choose(first) {
     history.pushState(null, '', `/?i=${keys.join()}`);
     openDoor(keys);
   };
-  paintSel();
+  paintSel(); lastMemo();
   // 묶음 주소로 들어오면 담긴 품목이 아래에 있을 수 있어 그 자리까지 내려 둔다.
   if (first?.length) $(`[data-k="${sel[0]}"]`).closest('section').scrollIntoView();
 }
+
+// 지난번에 둘 다 남긴 메모. 그사이 새 측정이 나왔으면, 메모에 있던 것이 이번 주에도 추천에 있는지 알려 준다.
+async function lastMemo() {
+  const l = store.get('jb:last'), box = $('#last');
+  if (!box || !l?.list?.length) return;
+  const d = new Date(l.at), newer = ALL.week > l.week, few = l.list.slice(0, 2).map((c) => c.brand).join(', ');
+  box.innerHTML = `<div class="found last">${mag(0)}<p>${d.getMonth() + 1}월 ${d.getDate()}일 메모: ${esc(few)}${l.list.length > 2 ? ` 외 ${l.list.length - 2}개` : ''}</p>
+    <small id="lst2">${newer ? '그사이 새 측정이 나와 쪽지가 바뀌었어요.' : '이번 주 쪽지로 둘 다 남긴 것들이에요.'}</small><button class="txtbtn" id="open">메모 열기</button></div>`;
+  $('#open').onclick = () => {
+    if (l.id) { history.pushState(null, '', `/p/${l.id}`); return pairPage(l.id); }
+    inside(soloView(l.solo, l.key), false);
+  };
+  if (!newer) return;
+  try {
+    const { now } = await api('/api/again', { list: l.list.map(({ key, slug }) => ({ key, slug })) });
+    const t = againText(l.list, now); if (t && $('#lst2')) $('#lst2').textContent = t;
+  } catch {}
+}
+const againText = (list, now) => {
+  const known = list.filter((_, i) => now[i]), gone = list.filter((_, i) => now[i] && !now[i].n);
+  if (!known.length) return '';
+  return gone.length ? `새로 재 보니 ${gone.slice(0, 2).map((c) => c.brand).join(', ')}${gone.length > 2 ? ` 외 ${gone.length - 2}개` : ''}, 이번에는 추천에 없어요.` : `새로 재도 ${known.length}개 모두 추천에 있어요.`;
+};
 
 // ── 2. 내 문: 싫은 쪽지 떼기 ──────────────────────────
 const S = { deck: null, items: [], byId: {}, z: 0, pass: {}, x: null, arm: false, pair: null, soloFirst: false, tries: 0 };
@@ -199,7 +221,7 @@ function pick() {
   const { sample, week } = S.deck;
   app.innerHTML = `<section class="pick enamel ${sample ? 'has-sample' : ''}">${sampleNote(sample)}<div class="grip" aria-hidden="true"></div>
     <header class="head"><div class="toprow"><div id="where"></div><button class="token" id="token"></button></div><h1 id="t"></h1><p id="sub"></p></header>
-    <div class="zones">${S.items.map((it, i) => `<div class="zone n${it.cards.length}" data-z="${i}">${i ? '<span class="seam"></span>' : ''}${it.cards.map((c) => `<div class="slot"><button class="ghost" data-g="${esc(c.id)}" hidden>다시 붙이기</button><button class="note k${c.v % 4}" data-c="${esc(c.id)}" style="--p:${PAPER[c.v % 4]};--r:${ROT[(c.v + i) % 4]}deg" aria-label="${esc(c.item)} 쪽지 ${c.v + 1}, 크게 읽기"><span class="paper"><span class="why">${masked(c.reason)}</span><small>AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</small></span>${mag(c.v + i)}</button></div>`).join('')}</div>`).join('')}</div>
+    <div class="zones">${S.items.map((it, i) => `<div class="zone n${it.cards.length}" data-z="${i}">${i ? '<span class="seam"></span>' : ''}${it.cards.map((c) => `<div class="slot"><button class="ghost" data-g="${esc(c.id)}" hidden>다시 붙이기</button><button class="note k${c.v % 4}" data-c="${esc(c.id)}" style="--p:${PAPER[c.v % 4]};--r:${ROT[(c.v + i) % 4]}deg" aria-label="${esc(c.item)} 쪽지 ${c.v + 1}, 크게 읽기"><span class="paper"><span class="why">${masked(c.reason)}</span><small>AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천${c.t4 ? `<br>${c.fresh ? '지난 3주엔 없던 이름' : `4주 답 ${c.t4}개 중 ${c.m4}개`}` : ''}</small></span>${mag(c.v + i)}</button></div>`).join('')}</div>`).join('')}</div>
     <div class="bar"><button class="btn line sm" id="up">위 칸</button><button class="btn" id="next"></button></div>${src(week)}</section>`;
   $$('.note').forEach(wireNote);
   wireToken($('#token'));
@@ -226,9 +248,9 @@ function pan(now) {
   if (!now && !still()) $('.head').querySelectorAll('h1, p, #where').forEach((e) => e.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 640 }));
 }
 function say() {
-  const it = S.items[S.z], n = it.cards.length, lim = keepLimit(n), over = overBy(S.z);
+  const it = S.items[S.z], n = it.cards.length, lim = keepLimit(n), over = overBy(S.z), f = S.deck.items.find((i) => i.key === it.key)?.fact;
   $('#t').innerHTML = `${esc(it.name)}, <br>${n > lim ? `${NUM[lim]} 장만 남기고 떼어 주세요` : '싫으면 떼어 주세요'}`;
-  $('#sub').textContent = S.arm ? `거부권을 붙일 쪽지를 누르세요. 상대가 남겨도 빠져요.` : S.z === 0 ? 'AI가 추천한 이유예요. 둘 다 남긴 것만 장보기 메모에 올라가요.' : '쪽지를 끌어서 떼요. 누르면 크게 보여요.';
+  $('#sub').textContent = S.arm ? `거부권을 붙일 쪽지를 누르세요. 상대가 남겨도 빠져요.` : S.z && f?.t4 ? `4주 동안 AI가 이름 댄 ${f.all4}개 중 ${n}개예요.` : '쪽지를 끌어서 떼요. 누르면 크게 보여요.';
   const nx = $('#next');
   nx.classList.toggle('hold', over > 0);
   nx.textContent = over > 0 ? `${over}장 더 떼어 주세요` : S.z < S.items.length - 1 ? `아래 칸, ${S.items[S.z + 1].name}` : '다 골랐어요';
@@ -341,7 +363,7 @@ function sheet(html, { from, label, onClose, paper = '#fff' }) {
 function read(id) {
   const c = S.byId[id], n = $(`[data-c="${id}"]`), used = S.x !== null && S.x !== id, mine = S.x === id;
   const { el, close } = sheet(`${mag(c.v + c.z)}<p>${masked(c.reason)}</p>
-    <div class="meta">${esc(c.ai)}의 답이에요. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천했고, 브랜드는 다 고른 뒤에 보여요. <a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">AI에게 한 질문</a></div>
+    <div class="meta">${esc(c.ai)}의 답이에요. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천했고, ${c.t4 ? (c.fresh ? '지난 3주에는 한 번도 안 나온 이름이에요. ' : `최근 4주로 보면 답 ${c.t4}개 중 ${c.m4}개예요. `) : ''}브랜드는 다 고른 뒤에 보여요. <a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">AI에게 한 질문</a></div>
     <div class="r"><button class="btn" id="off">떼어 버리기</button><button class="btn k" id="keep">붙여 두기</button><button class="v" id="veto" ${used ? 'disabled' : ''}>${mine ? '거부권 거두기' : used ? '거부권은 이미 썼어요' : '거부권 1장 쓰기. 상대가 남겨도 빠져요'}</button></div>`, { from: n, label: `${c.item} 쪽지`, paper: PAPER[c.v % 4] });
   $('#keep', el).focus({ preventScroll: true });
   $('#keep', el).onclick = () => close();
@@ -398,15 +420,17 @@ async function kitchen() {
   if (send) send.onclick = () => (S.pair ? submitPair() : nameSheet());
 }
 
+function soloView(r, key) {
+  const view = { ...r, mode: 'solo', key, me: '나', you: '가상 상대', yours: r.result.likedB, checks: store.get(key) || {} };
+  view.onCheck = async (id, on) => { if (on) view.checks[id] = 'a'; else delete view.checks[id]; store.set(key, view.checks); };
+  return view;
+}
 async function solo() {
   $('#col').innerHTML = ''; text('가상 상대도 쪽지를 떼는 중', '품목마다 두 장까지, 같은 규칙으로 골라요.');
   try {
     const [r] = await Promise.all([api('/api/solo', { i: deckKeys(), w: S.deck.week, picks: myPicks(), n: S.tries }), wait(900)]);
     store.del(S.draftKey); // 다음에 열면 첫 칸부터 새로 시작한다
-    const key = `jb:solo:${deckKeys()}:${r.week}:${S.tries}`;
-    const view = { ...r, mode: 'solo', me: '나', you: '가상 상대', yours: r.result.likedB, checks: store.get(key) || {} };
-    view.onCheck = async (id, on) => { if (on) view.checks[id] = 'a'; else delete view.checks[id]; store.set(key, view.checks); };
-    if (scene === 'kitchen') ready(view);
+    if (scene === 'kitchen') ready(soloView(r, `jb:solo:${deckKeys()}:${r.week}:${S.tries}`));
   } catch (e) { failed(e, () => kitchen()); }
 }
 
@@ -453,12 +477,15 @@ async function stepIn(view) {
 function inside(v, first) {
   enter('inside');
   const r = v.result, m = r.matched, looking = v.mode === 'view';
+  if (m.length && !looking) store.set('jb:last', { at: Date.now(), week: v.week, id: v.mode === 'pair' ? v.id : null, key: v.key, solo: v.mode === 'solo' ? { week: v.week, sample: v.sample, items: v.items, names: v.names, result: r } : null, list: m.map((c) => ({ key: c.key, item: c.item, brand: brandName(c), slug: c.entitySlug })) });
+  const mute = v.items.filter((i) => i.fact && i.fact.price <= 1 && m.some((c) => c.key === i.key));
   const whoA = v.names.a, whoB = v.names.b;
   const one = [...r.onlyA.map((c) => ({ ...c, who: `${plain(whoA) ? whoA : `${whoA}님`}만 남김` })), ...r.onlyB.map((c) => ({ ...c, who: `${plain(whoB) ? whoB : `${whoB}님`}만 남김` })), ...r.vetoed.map((c) => ({ ...c, who: c.by === 'both' ? '둘 다 거부권' : `${subj(c.by === 'a' ? whoA : whoB)} 거부권` }))];
   app.innerHTML = `<section class="inside"><div class="lamp" aria-hidden="true"></div><div class="w">${sampleNote(v.sample)}
     <p class="kick">${v.mode === 'solo' ? '내' : '우리'} 장보기 메모</p>
     <h1>${m.length ? `둘 다 남긴 ${m.length}개` : '냉장고가 비었어요'}</h1><p class="lead" id="cnt" role="status"></p>
     <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(brandName(c))}</b><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</a><em class="by"></em></div></li>`).join('')}</ul>
+    ${mute.length ? `<p class="tip">${esc(mute.map((i) => i.item).join(', '))} 값은 매장에서 비교해 보세요. AI 답 ${mute[0].fact.a}개 중 금액을 말한 답이 ${mute.some((i) => i.fact.price) ? '하나 이하였어요' : '없었어요'}.</p>` : ''}
     ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장<i></i></summary><ul>${one.map((c) => `<li><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(c.item)}, ${esc(brandName(c))}</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
     <p class="more">${m.length ? '<button class="txtbtn" id="copy">메모를 글로 복사</button>' : ''}${v.mode === 'solo' ? '<button class="txtbtn" id="again">진짜 상대와 해 보기</button>' : ''}</p>
     ${src(v.week)}</div>
