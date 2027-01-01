@@ -26,7 +26,7 @@ function spring({ from = 0, to = 1, v = 0, k = 240, c = 24, on, done }) {
   let x = from, last = performance.now(), raf;
   const near = Math.max(1, Math.abs(to - from));
   const tick = (t) => {
-    const dt = Math.min(0.032, (t - last) / 1000); last = t;
+    const dt = clamp((t - last) / 1000, 0, 0.032); last = t; // 첫 프레임 시각은 시작보다 앞설 수 있다
     for (let i = 0; i < 4; i++) { v += (-k * (x - to) - c * v) * dt / 4; x += v * dt / 4; }
     if (Math.abs(x - to) < 0.002 * near && Math.abs(v) < 0.02 * near) { on(to, 0); done?.(); return; }
     on(x, v); raf = requestAnimationFrame(tick);
