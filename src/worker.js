@@ -6,6 +6,7 @@ import { cleanPicks, match, virtualPicks } from './match.js';
 import { buildDataset, VERSION } from './build.js';
 import { BY_QUESTION, GROUPS, ITEM, ITEMS, MAX_ITEMS, PRESETS, spread } from './items.js';
 import { gr } from './genrank.js';
+import { countFacts, FACTS_V, shape } from './facts.js';
 import { withMeta, homeMeta, presetMeta, itemPage, sitemap } from './pages.js';
 
 // 예전 모양(상황별 카드)으로 저장된 주도 읽는다. 질문 주소로 품목을 찾아 새 모양으로 바꾼다.
@@ -188,6 +189,7 @@ async function refresh(env) {
       ? { ...cur, v: VERSION, builtAt: add.builtAt, tried: [...cur.tried, ...tried], candidates: [...cur.candidates.filter((c) => !fresh.has(c.key)), ...add.candidates.filter((c) => fresh.has(c.key))], skipped: [...cur.skipped, ...add.skipped] }
       : { ...add, tried };
     await db.prepare('INSERT OR REPLACE INTO datasets (week, built_at, json) VALUES (?, ?, ?)').bind(week, now, JSON.stringify(ds)).run();
+    await saveFacts(db, week, results);
     await db.prepare('DELETE FROM datasets WHERE week NOT IN (SELECT week FROM datasets ORDER BY week DESC LIMIT 4)').run();
     const left = missing.length - asked.length;
     if (left) await setMeta(db, NEXT_TRY, String(nextMidnightKST()));
@@ -200,6 +202,47 @@ async function refresh(env) {
     const summary = { status: 'error', at: new Date().toISOString(), error: String(e.message).slice(0, 300), code: e.code };
     await setMeta(db, 'last_result', JSON.stringify(summary));
     return summary;
+  }
+}
+// 답변에서 센 숫자(src/facts.js)가 아직 없는 품목만 받아 보탠다. 카드를 새로 받는 주에는 refresh가 같은 응답으로 함께 센다.
+const FACTS_TRY = `facts_try_v${FACTS_V}`;
+const factsKey = (week) => `facts:${week}`;
+const readMeta = async (db, k) => JSON.parse((await db.prepare('SELECT v FROM meta WHERE k = ?').bind(k).first())?.v ?? 'null');
+async function saveFacts(db, week, results) {
+  const old = await readMeta(db, factsKey(week));
+  const items = old?.v === FACTS_V ? old.items : {};
+  for (const r of Object.values(results)) { const it = BY_QUESTION.get(r.question?.slug); if (it) items[it.key] = countFacts(r); }
+  await setMeta(db, factsKey(week), JSON.stringify({ v: FACTS_V, week, items }));
+  return items;
+}
+async function refreshFacts(env, max = 50) {
+  const key = env.GENRANK_API_KEY, db = env.DB;
+  if (!key || !db) return { status: 'no_key' };
+  await ensureSchema(db);
+  const row = await db.prepare('SELECT week FROM datasets ORDER BY week DESC LIMIT 1').first();
+  if (!row || row.week < lastSundayKST()) return { status: 'no_week' };
+  const old = await readMeta(db, factsKey(row.week)), have = old?.v === FACTS_V ? old.items : {};
+  const missing = spread(ITEMS.filter((i) => !have[i.key]));
+  if (!missing.length) return { status: 'fresh', week: row.week };
+  const now = Date.now(), nextTry = (await readMeta(db, FACTS_TRY)) ?? 0;
+  if (now < nextTry) return { status: 'throttled', left: missing.length, nextTry: new Date(nextTry).toISOString() };
+  await setMeta(db, FACTS_TRY, String(now + 3600e3));
+  try {
+    const ask = (list) => gr(key, '/questions/results', { slugs: list.map((i) => i.question).join(',') });
+    let asked = missing.slice(0, max), res;
+    try { res = await ask(asked); } catch (e) {
+      if (e.code !== 'QUOTA_EXCEEDED' || !(e.remaining > 0)) throw e;
+      asked = asked.slice(0, e.remaining); res = await ask(asked);
+    }
+    const ok = (res.results ?? []).filter((r) => r.week_start === row.week);
+    const items = await saveFacts(db, row.week, ok);
+    const left = ITEMS.length - Object.keys(items).length;
+    await setMeta(db, FACTS_TRY, String(left ? now + 60e3 : 0));
+    memo.at = 0; memo.latest = null; memo.weeks.delete(row.week);
+    return { status: 'updated', got: ok.length, left, shape: shape(ok[0]?.cells_4w) };
+  } catch (e) {
+    await setMeta(db, FACTS_TRY, String(e.code === 'QUOTA_EXCEEDED' ? Math.min(nextMidnightKST(), now + (e.retryAfter || 3600) * 1000) : now + 3600e3));
+    return { status: 'error', error: String(e.message).slice(0, 200), code: e.code };
   }
 }
 // 이번 주에 못 받은 품목이 남아 있으면, 예약 실행을 기다리지 않고 첫 화면이 열릴 때 뒤에서 마저 받는다(한 시간에 한 번까지 확인).
@@ -227,6 +270,14 @@ async function api(req, env, url) {
     try { if (env.DB) last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'last_result'").first())?.v ?? 'null'); } catch {}
     return json({ week: ds.data.week, sample: !!ds.data.sample, source: ds.source, items: ds.items.map((i) => i.key), waiting: ITEMS.filter((i) => ds.data.v !== VERSION || !ds.data.tried?.includes(i.key)).map((i) => i.key), cards: ds.data.candidates.length, hasKey: !!env.GENRANK_API_KEY, last });
   }
+
+  // 화면에 나오는 숫자의 바탕. 품목마다 센 값만 주고, 제품 이름은 넣지 않는다.
+  if (m === 'GET' && parts[1] === 'facts') {
+    const ds = await getDataset(env);
+    const f = env.DB ? await readMeta(env.DB, factsKey(ds.data.week)) : null;
+    return json({ week: ds.data.week, items: Object.fromEntries(Object.entries(f?.items ?? {}).map(([k, { ents, ...x }]) => [k, { ...x, four: Object.values(ents) }])) });
+  }
+  if (m === 'POST' && parts[1] === 'facts') return json(await refreshFacts(env, Number(url.searchParams.get('n')) || 50));
 
   // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.
   if (m === 'POST' && parts[1] === 'refresh') return json(await refresh(env));
