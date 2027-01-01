@@ -109,7 +109,7 @@ export function itemPage(ds, slug, origin) {
   <ol>
     ${cards.map((c, k) => `<li style="--p:${PAPER[k % 4]};--r:${[-1.4, 1, 0.8, -1][k % 4]}deg"><p>${esc(c.reason)}</p><small>${esc(c.ai)}의 답. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천${four(cardFact(ds.facts[it.key], c.entitySlug))}</small></li>`).join('\n    ')}
   </ol>
-  ${f ? `<section class="count"><h2>답변에서 센 것</h2><p>${f.t4 ? `최근 4주 동안 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.all4}개예요. 이번 주에 나온 ${f.names}개 중 ${f.once}개는 지난 3주에 없던 이름이에요.` : `이번 주 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.names}개예요.`} ${f.price <= 1 ? `금액을 말한 답은 ${f.a}개 중 ${f.price}개뿐이라, 값은 매장에서 비교해야 해요.` : `답 ${f.a}개 중 ${f.price}개가 금액을 말했어요. 측정 때 값이라 지금과 다를 수 있어요.`}</p></section>` : ''}
+  ${f ? `<section class="count"><h2>답변에서 센 것</h2><p>${f.t4 ? `최근 4주 동안 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.all4}개예요. 이번 주에 나온 ${f.names}개 중 ${f.once}개는 지난 3주에 없던 이름이에요.` : `이번 주 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.names}개예요.`} ${f.price <= 1 ? `금액을 말한 답은 ${f.price ? `${f.a}개 중 1개뿐이라` : '하나도 없어서'}, 값은 매장에서 비교해야 해요.` : `답 ${f.a}개 중 ${f.price}개가 금액을 말했어요. 측정 때 값이라 지금과 다를 수 있어요.`}</p></section>` : ''}
   <div class="go">
     <a class="btn" href="/?add=${it.key}">${esc(item)} 담고 고르기 시작</a>
     <a class="btn line" href="/?i=${it.key}&amp;solo=1">가상 상대와 혼자 해 보기</a>
