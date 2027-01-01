@@ -215,7 +215,7 @@ async function saveFacts(db, week, results) {
   await setMeta(db, factsKey(week), JSON.stringify({ v: FACTS_V, week, items }));
   return items;
 }
-async function refreshFacts(env, max = 50) {
+async function refreshFacts(env) {
   const key = env.GENRANK_API_KEY, db = env.DB;
   if (!key || !db) return { status: 'no_key' };
   await ensureSchema(db);
@@ -229,7 +229,7 @@ async function refreshFacts(env, max = 50) {
   await setMeta(db, FACTS_TRY, String(now + 3600e3));
   try {
     const ask = (list) => gr(key, '/questions/results', { slugs: list.map((i) => i.question).join(',') });
-    let asked = missing.slice(0, max), res;
+    let asked = Object.keys(have).length ? missing : missing.slice(0, 2), res; // 처음에는 두 개만 받아 모양을 본다
     try { res = await ask(asked); } catch (e) {
       if (e.code !== 'QUOTA_EXCEEDED' || !(e.remaining > 0)) throw e;
       asked = asked.slice(0, e.remaining); res = await ask(asked);
@@ -239,18 +239,23 @@ async function refreshFacts(env, max = 50) {
     const left = ITEMS.length - Object.keys(items).length;
     await setMeta(db, FACTS_TRY, String(left ? now + 60e3 : 0));
     memo.at = 0; memo.latest = null; memo.weeks.delete(row.week);
-    return { status: 'updated', got: ok.length, left, shape: shape(ok[0]?.cells_4w) };
+    const done = { status: 'updated', got: ok.length, left, shape: shape(ok[0]?.cells_4w) };
+    await setMeta(db, 'facts_last', JSON.stringify(done));
+    return done;
   } catch (e) {
     await setMeta(db, FACTS_TRY, String(e.code === 'QUOTA_EXCEEDED' ? Math.min(nextMidnightKST(), now + (e.retryAfter || 3600) * 1000) : now + 3600e3));
-    return { status: 'error', error: String(e.message).slice(0, 200), code: e.code };
+    const bad = { status: 'error', error: String(e.message).slice(0, 200), code: e.code };
+    await setMeta(db, 'facts_last', JSON.stringify(bad));
+    return bad;
   }
 }
-// 이번 주에 못 받은 품목이 남아 있으면, 예약 실행을 기다리지 않고 첫 화면이 열릴 때 뒤에서 마저 받는다(한 시간에 한 번까지 확인).
+// 이번 주에 못 받은 품목이 남아 있으면, 예약 실행을 기다리지 않고 첫 화면이 열릴 때 뒤에서 마저 받는다(1분에 한 번까지 확인하고, 실제로 부를지는 D1에 적힌 다음 시각이 정한다).
 let topUpAt = 0;
 async function topUp(env) {
-  if (!env.GENRANK_API_KEY || Date.now() - topUpAt < 3600e3) return;
+  if (!env.GENRANK_API_KEY || Date.now() - topUpAt < 60e3) return;
   topUpAt = Date.now();
   await refresh(env).catch((e) => console.error('topUp', e.message));
+  await refreshFacts(env).catch((e) => console.error('facts', e.message));
 }
 const nextMidnightKST = () => (Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 1) * 86400e3 - 9 * 3600e3 + 60e3;
 const setMeta = (db, k, v) => db.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)').bind(k, v).run();
@@ -275,9 +280,8 @@ async function api(req, env, url) {
   if (m === 'GET' && parts[1] === 'facts') {
     const ds = await getDataset(env);
     const f = env.DB ? await readMeta(env.DB, factsKey(ds.data.week)) : null;
-    return json({ week: ds.data.week, items: Object.fromEntries(Object.entries(f?.items ?? {}).map(([k, { ents, ...x }]) => [k, { ...x, four: Object.values(ents) }])) });
+    return json({ week: ds.data.week, last: env.DB ? await readMeta(env.DB, 'facts_last') : null, items: Object.fromEntries(Object.entries(f?.items ?? {}).map(([k, { ents, ...x }]) => [k, { ...x, four: Object.values(ents) }])) });
   }
-  if (m === 'POST' && parts[1] === 'facts') return json(await refreshFacts(env, Number(url.searchParams.get('n')) || 50));
 
   // 예약 실행을 기다리지 않고 갱신해 볼 때 쓴다. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않는다.
   if (m === 'POST' && parts[1] === 'refresh') return json(await refresh(env));
