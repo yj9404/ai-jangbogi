@@ -16,8 +16,9 @@ test('답 수, 금액을 말한 답 수, 제품 수, 4주 추천 횟수를 센�
       { model_id: 'b', status: 'ok', response_text: '가온 후기가 좋아요.', entities: [{ id: 1, slug: 'g' }] },
       { model_id: 'c', status: 'error', response_text: '' },
     ],
-    cells_4w: { cells: [{ entity_id: 1, model_id: 'a', mentions: 4 }, { entity_id: 1, model_id: 'b', mentions: 2 }, { entity_id: 2, model_id: 'a', mentions: 1 }] },
+    cells_4w: { cells: [{ entity_id: 1, model_id: 'a', trials: 4, mentions: 4 }, { entity_id: 1, model_id: 'b', trials: 3, mentions: 2 }, { entity_id: 2, model_id: 'a', trials: 4, mentions: 1 }, { entity_id: 9, model_id: 'a', trials: 4, mentions: 2 }] },
   });
   assert.equal(f.a, 2); assert.equal(f.price, 1); assert.equal(f.review, 1); assert.equal(f.names, 2);
+  assert.equal(f.t4, 7); assert.equal(f.all4, 3); assert.equal(f.once, 1);
   assert.deepEqual(f.ents, { g: [2, 6], n: [1, 1] });
 });

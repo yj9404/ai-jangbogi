@@ -9,7 +9,8 @@ export function amounts(text) {
 }
 const WORDS = { review: /후기|리뷰|평점|별점/, con: /단점|아쉬운|아쉽|아쉬워/, shop: /이마트|홈플러스|롯데마트|코스트코|쿠팡|다이소|올리브영|컬리|편의점|트레이더스/ };
 
-// 질문 하나의 결과 → { a: 답한 AI 수, price: 금액을 말한 답 수, names: 이름 나온 제품 수, ents: {slug: [이번 주 추천한 AI 수, 최근 4주 추천 횟수]} }
+// 질문 하나의 결과 → { a: 답한 AI 수, price: 금액을 말한 답 수, names: 이름 나온 제품 수,
+//   t4: 최근 4주 답 수, all4: 최근 4주에 이름 나온 제품 수, once: 4주 가운데 이번 주에만 나온 제품 수, ents: {slug: [이번 주 추천한 AI 수, 최근 4주 추천 횟수]} }
 export function countFacts(res) {
   const ok = (res.responses ?? []).filter((r) => r.status === 'ok' && r.response_text);
   const out = { a: ok.length, price: 0, review: 0, con: 0, shop: 0, names: 0, amt: [], ents: {} };
@@ -24,22 +25,20 @@ export function countFacts(res) {
     }
   }
   out.names = byId.size;
-  const four = mentions4w(res.cells_4w);
-  for (const [id, b] of byId) out.ents[b.slug] = [b.ais.size, four?.get(id) ?? null];
+  const four = last4w(res.cells_4w);
+  out.t4 = four.trials; out.all4 = four.by.size;
+  for (const [id, b] of byId) out.ents[b.slug] = [b.ais.size, four.by.get(id) ?? 0];
+  out.once = Object.values(out.ents).filter(([n, m]) => m === n).length;
   return out;
 }
 
-// cells_4w: 최근 4주 동안 AI마다 그 제품을 몇 번 추천했는지. 제품별로 더한다.
-function mentions4w(c) {
-  const list = Array.isArray(c) ? c : Array.isArray(c?.cells) ? c.cells : null;
-  if (!list?.length) return null;
-  const m = new Map();
-  for (const x of list) if (x.entity_id != null) m.set(x.entity_id, (m.get(x.entity_id) ?? 0) + (Number(x.mentions) || 0));
-  return m;
-}
-// 응답 모양 점검용. 글자는 길이만 남긴다.
-export function shape(v, d = 0) {
-  if (Array.isArray(v)) return v.length ? [`x${v.length}`, d < 5 ? shape(v[0], d + 1) : '…'] : [];
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).slice(0, 14).map(([k, x]) => [k.slice(0, 20), d < 5 ? shape(x, d + 1) : '…']));
-  return typeof v === 'string' ? (/^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : `글자${v.length}`) : v;
+// cells_4w: 최근 4주 동안 (제품, AI)마다 몇 번 물어(trials) 몇 번 추천했는지(mentions).
+// by: 제품별 추천 횟수, trials: 4주 동안 이 질문에 받은 답 수(AI마다 가장 큰 trials를 더한다).
+function last4w(c) {
+  const by = new Map(), t = new Map();
+  for (const x of c?.cells ?? []) {
+    t.set(x.model_id, Math.max(t.get(x.model_id) ?? 0, Number(x.trials) || 0));
+    if (Number(x.mentions)) by.set(x.entity_id, (by.get(x.entity_id) ?? 0) + Number(x.mentions));
+  }
+  return { by, trials: [...t.values()].reduce((a, b) => a + b, 0) };
 }

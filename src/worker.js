@@ -6,7 +6,7 @@ import { cleanPicks, match, virtualPicks } from './match.js';
 import { buildDataset, VERSION } from './build.js';
 import { BY_QUESTION, GROUPS, ITEM, ITEMS, MAX_ITEMS, PRESETS, spread } from './items.js';
 import { gr } from './genrank.js';
-import { countFacts, FACTS_V, shape } from './facts.js';
+import { countFacts, FACTS_V } from './facts.js';
 import { withMeta, homeMeta, presetMeta, itemPage, sitemap } from './pages.js';
 
 // 예전 모양(상황별 카드)으로 저장된 주도 읽는다. 질문 주소로 품목을 찾아 새 모양으로 바꾼다.
@@ -222,24 +222,25 @@ async function refreshFacts(env) {
   const row = await db.prepare('SELECT week FROM datasets ORDER BY week DESC LIMIT 1').first();
   if (!row || row.week < lastSundayKST()) return { status: 'no_week' };
   const old = await readMeta(db, factsKey(row.week)), have = old?.v === FACTS_V ? old.items : {};
-  const missing = spread(ITEMS.filter((i) => !have[i.key]));
+  const first = new Set(PRESETS.flatMap((p) => p.items));
+  const missing = spread(ITEMS.filter((i) => !(have[i.key]?.t4 >= 0))).sort((a, b) => first.has(b.key) - first.has(a.key)); // 묶음에 든 품목부터
   if (!missing.length) return { status: 'fresh', week: row.week };
   const now = Date.now(), nextTry = (await readMeta(db, FACTS_TRY)) ?? 0;
   if (now < nextTry) return { status: 'throttled', left: missing.length, nextTry: new Date(nextTry).toISOString() };
   await setMeta(db, FACTS_TRY, String(now + 3600e3));
   try {
     const ask = (list) => gr(key, '/questions/results', { slugs: list.map((i) => i.question).join(',') });
-    let asked = Object.keys(have).length ? missing : missing.slice(0, 2), res; // 처음에는 두 개만 받아 모양을 본다
+    let asked = missing, res;
     try { res = await ask(asked); } catch (e) {
       if (e.code !== 'QUOTA_EXCEEDED' || !(e.remaining > 0)) throw e;
       asked = asked.slice(0, e.remaining); res = await ask(asked);
     }
     const ok = (res.results ?? []).filter((r) => r.week_start === row.week);
     const items = await saveFacts(db, row.week, ok);
-    const left = ITEMS.length - Object.keys(items).length;
+    const left = ITEMS.filter((i) => !(items[i.key]?.t4 >= 0)).length;
     await setMeta(db, FACTS_TRY, String(left ? now + 60e3 : 0));
     memo.at = 0; memo.latest = null; memo.weeks.delete(row.week);
-    const done = { status: 'updated', got: ok.length, left, shape: shape(ok[0]?.cells_4w) };
+    const done = { status: 'updated', got: ok.length, left };
     await setMeta(db, 'facts_last', JSON.stringify(done));
     return done;
   } catch (e) {
