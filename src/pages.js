@@ -42,7 +42,7 @@ export function homeLd(d, url) {
 }
 
 // index.html의 머리 태그를 바꾼다. 몸통(앱)은 손대지 않는다.
-export function withMeta(res, { title, desc, url, image, noindex }) {
+export function withMeta(res, { title, desc, url, image, alt, noindex }) {
   const set = (attr) => ({ element(el) { el.setAttribute('content', attr); } });
   return new HTMLRewriter()
     .on('title', { element(el) { el.setInnerContent(title); } })
@@ -58,7 +58,7 @@ export function withMeta(res, { title, desc, url, image, noindex }) {
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="빨간 냉장고 문에 AI가 추천한 이유가 적힌 쪽지 네 장이 붙어 있는 화면">
+<meta property="og:image:alt" content="${esc(alt || '빨간 냉장고 문에 AI가 추천한 이유가 적힌 쪽지 네 장이 붙어 있는 화면')}">
 <meta name="twitter:card" content="summary_large_image">${noindex ? '\n<meta name="robots" content="noindex">' : ''}`, { html: true });
       },
     })
@@ -109,18 +109,19 @@ export function itemPage(ds, slug, origin) {
   <ol>
     ${cards.map((c, k) => `<li style="--p:${PAPER[k % 4]};--r:${[-1.4, 1, 0.8, -1][k % 4]}deg"><p>${esc(c.reason)}</p><small>${esc(c.ai)}의 답. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천${four(cardFact(ds.facts[it.key], c.entitySlug))}</small></li>`).join('\n    ')}
   </ol>
-  ${f ? `<section class="count"><h2>답변에서 센 것</h2><p>${f.t4 ? `최근 4주 동안 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.all4}개예요. 이번 주에 나온 ${f.names}개 중 ${f.once}개는 지난 3주에 없던 이름이에요.` : `이번 주 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.names}개예요.`} ${f.price <= 1 ? `금액을 말한 답은 ${f.price ? `${f.a}개 중 1개뿐이라` : '하나도 없어서'}, 값은 매장에서 비교해야 해요.` : `답 ${f.a}개 중 ${f.price}개가 금액을 말했어요. 측정 때 값이라 지금과 다를 수 있어요.`}</p></section>` : ''}
+  ${f ? `<section class="count"><h2>답변에서 센 것</h2><p>${f.t4 ? `최근 4주 동안 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.all4}개예요. 이번 주에 나온 ${f.names}개 중 ${f.once}개는 지난 3주에 없던 이름이에요.` : `이번 주 AI가 이름 댄 ${josa(item, '은', '는')} 모두 ${f.names}개예요.`} ${f.price <= 1 ? `금액을 말한 답은 ${f.price ? `${f.a}개 중 1개뿐이라` : '하나도 없어서'}, 값은 매장에서 비교해야 해요.` : `답 ${f.a}개 중 ${f.price}개가 금액을 말했어요. 측정 때 값이라 지금과 다를 수 있어요.`} <a href="${grQ(slug)}" target="_blank" rel="noopener">GenRank.com에서 이 답변들 보기</a></p></section>` : ''}
   <div class="go">
     <a class="btn" href="/?add=${it.key}">${esc(item)} 담고 고르기 시작</a>
     <a class="btn line" href="/?i=${it.key}&amp;solo=1">가상 상대와 혼자 해 보기</a>
   </div>
   <p>AI에게 한 질문: “${esc(c0.questionText)}” <a href="${grQ(slug)}" target="_blank" rel="noopener">GenRank.com에서 답변 전체 보기</a></p>
+  <p>이 질문이 속한 분류: <a href="${GR}/c/${encodeURIComponent(it.category)}" target="_blank" rel="noopener">GenRank.com 카테고리 페이지</a></p>
   ${others ? `<nav aria-label="다른 품목">${others}</nav>` : ''}
   <p class="src">출처: <a href="${grQ(slug)}" target="_blank" rel="noopener">GenRank.com</a>, ${esc(weekKo(week))}</p>
 </main>
 </body>
 </html>`;
-  return { html, title, desc, url };
+  return { html, title, desc, url, key: it.key, alt: `${item} 고를 때 AI가 든 이유를 둘이 보고 고르는 AI 장보기 매칭 공유 그림` };
 }
 
 export function sitemap(ds, origin) {

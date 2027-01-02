@@ -134,9 +134,45 @@
 | `/?i={품목 key,…}` | 그 품목들의 냉장고 문을 바로 엽니다 |
 | `/q/{질문 slug}` | 품목 페이지(서버에서 그림) |
 | `/p/{페어 id}` | 초대 링크. 메신저 미리보기에 누가 무엇을 같이 고르자고 하는지 뜹니다. 검색에는 안 잡힙니다 |
-| `/sitemap.xml`, `/robots.txt` | 검색용 |
-| `/api/facts` | 품목별로 답변에서 센 숫자(이름 없음) |
-| `/api/status` | 지금 쓰는 데이터의 주, 출처(GenRank/가짜), 마지막 갱신 결과 |
+| `/sitemap.xml`, `/robots.txt` | 검색용. 사이트맵에 첫 화면, 묶음 3개, 품목 페이지 35개가 다 들어 있습니다 |
+| `/og.png`, `/og/{품목 key}.png` | 공유 썸네일. 품목 페이지는 품목마다 다른 그림을 씁니다(`scripts/make-og.py`로 만듦) |
+
+품목 페이지마다 `<title>`, `description`, `canonical`, `og:title`, `og:description`, `og:image`(품목별), `og:url`, JSON-LD(`isBasedOn`에 GenRank 질문 주소)를 서버에서 넣습니다.
+
+### API (`src/worker.js`)
+
+모두 JSON입니다. 브라우저가 부르는 것은 이 Worker API뿐이고, GenRank는 부르지 않습니다.
+
+| 메서드 | 경로 | 하는 일 |
+|---|---|---|
+| GET | `/api/status` | 지금 쓰는 데이터의 주, 출처(GenRank/가짜), 품목, 마지막 갱신 결과 |
+| GET | `/api/facts` | 품목별로 답변에서 센 숫자(이름 없음) |
+| GET | `/api/cards?i={key,…}&w={주}` | 브랜드를 가린 쪽지. `i`가 없으면 전 품목 |
+| POST | `/api/refresh` | GenRank 새 측정 주를 확인하고 받기. 이번 주 데이터가 있거나 6시간 안에 확인했으면 GenRank를 부르지 않습니다 |
+| POST | `/api/solo` | 혼자 해 보기. 본문 `{ i, picks, n }` → 가상 상대와 맞춘 결과(브랜드 공개) |
+| POST | `/api/again` | 지난 메모의 제품이 이번 주에도 추천에 있는지. 본문 `{ list: [{ key, slug }] }` |
+| POST | `/api/pairs` | 둘이 고르기 시작. 본문 `{ i, name, w }` → `{ id, token, seat: 'a' }` |
+| GET | `/api/pairs/{id}?t={token}` | 페어 상태(누가 끝냈는지). 둘 다 끝냈으면 결과(겹친 것, 한 명만 남긴 것, 거부권으로 빠진 것)와 메모 체크 |
+| POST | `/api/pairs/{id}/join` | 초대받은 사람이 들어오기. 본문 `{ name }` → `{ token, seat: 'b' }` |
+| POST | `/api/pairs/{id}/picks` | 내 선택 제출. 본문 `{ t, picks: { 쪽지 id: 'like' \| 'pass' \| 'veto' } }` |
+| POST | `/api/pairs/{id}/check` | 장보기 메모 체크. 본문 `{ t, cardId, checked }`. 두 사람 화면에 같이 반영됩니다 |
+
+### GenRank API에서 부르는 것 (`src/genrank.js`, Worker에서만)
+
+| 경로 | 언제 | 차감 |
+|---|---|---|
+| `GET /api/v2/runs?scope=national&weeks=2&language=ko` | 새 측정 주가 완료됐는지 볼 때(최대 6시간에 한 번) | 1회 |
+| `GET /api/v2/questions/results?slugs={질문 35개}&language=ko` | 새 주가 완료되면 한 번에, 또는 못 받은 품목만 | 받은 질문 수 |
+
+키는 `Authorization: Bearer` 헤더로만 보내고, 오류 메시지에 키가 섞이면 가립니다. 429는 한 번 기다렸다 다시 부르고, 한도 소진(`QUOTA_EXCEEDED`)이면 남은 만큼만 받거나 자정(KST) 뒤로 미룹니다.
+
+### GenRank.com 링크가 있는 곳
+
+- 첫 화면 '품목마다 AI가 든 이유': 품목마다 센 숫자 옆에 그 질문의 GenRank.com 페이지(`/ko-kr/q/{질문}`)
+- 쪽지를 크게 본 화면: 그 답이 나온 질문의 GenRank.com 페이지
+- 결과(냉장고 안): 메모에 오른 제품마다 질문 페이지와 제품 페이지(`/ko-kr/e/{제품}`), 접힌 후보도 같음
+- 품목 페이지: 질문 페이지, 카테고리 페이지(`/ko-kr/c/{카테고리}`)
+- 모든 화면 아래: `출처: GenRank.com, M월 D일 주 측정`
 
 ### 빈 결과·느린 응답·오류
 
@@ -147,14 +183,33 @@
 
 ## 직접 돌려 보기
 
+필요한 것: Node.js 22 이상. Cloudflare 계정과 GenRank 키는 없어도 됩니다(가짜 데이터와 로컬 D1로 돕니다).
+
 ```sh
+git clone https://github.com/yj9404/ai-jangbogi.git && cd ai-jangbogi
 npm ci
-node scripts/build.mjs        # 가짜 데이터 카드와 public/icons.js 만들기
-npm test                      # 가리기, 매칭, 가상 상대 테스트
-npx wrangler dev              # http://localhost:8787
+node scripts/build.mjs        # 가짜 데이터 카드(src/generated/)와 public/icons.js 만들기
+npm test                      # 가리기, 매칭, 가상 상대, API 테스트
+npx wrangler dev              # http://localhost:8787 (로컬 D1을 씀, 테이블은 첫 요청 때 생김)
 ```
 
-GenRank 키로 실제 데이터를 받아 보려면 `.dev.vars`에 `GENRANK_API_KEY=...`를 넣고 `npx wrangler dev` 뒤 `POST /api/refresh`를 부릅니다. `.dev.vars`는 커밋하지 않습니다.
+둘이 고르기를 터미널에서 끝까지 돌려 보기:
+
+```sh
+H=http://localhost:8787
+curl -s $H/api/cards?i=ramen,water                                   # 쪽지 id 확인(ramen-1 …)
+curl -s -X POST $H/api/pairs -d '{"i":"ramen,water","name":"지수"}'   # → {"id":"…","token":"A토큰"}
+curl -s -X POST $H/api/pairs/{id}/join -d '{"name":"민호"}'           # → {"token":"B토큰"}
+curl -s -X POST $H/api/pairs/{id}/picks -d '{"t":"A토큰","picks":{"ramen-1":"like","water-1":"like"}}'
+curl -s -X POST $H/api/pairs/{id}/picks -d '{"t":"B토큰","picks":{"ramen-1":"like","water-2":"like"}}'
+curl -s "$H/api/pairs/{id}?t=A토큰"                                   # result.matched에 ramen-1만, 브랜드 공개
+```
+
+실제 GenRank 데이터를 받아 보려면 `.dev.vars`에 `GENRANK_API_KEY=...`를 넣고 `npx wrangler dev` 뒤 `curl -X POST $H/api/refresh`를 부릅니다. `.dev.vars`는 커밋하지 않습니다.
+
+배포: 저장소를 Cloudflare Workers Builds에 연결하면 `main`에 push할 때 `node scripts/build.mjs` 뒤 `wrangler deploy`로 올라갑니다. D1 데이터베이스(`ai-jangbogi`)를 만들어 `wrangler.jsonc`의 `database_id`에 적고, Worker 비밀 변수 `GENRANK_API_KEY`를 넣습니다(`.github/workflows/worker-secret.yml`이 GitHub 시크릿에서 옮겨 줍니다).
+
+품목 공유 그림을 다시 만들 때: `python3 scripts/make-og.py <글꼴 폴더>` (Pillow, IBM Plex Sans KR TTF 필요).
 
 ## 출처와 라이선스
 

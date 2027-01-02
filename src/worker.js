@@ -111,7 +111,7 @@ async function pages(req, env, url) {
     try { slug = decodeURIComponent(slug); } catch {}
     const page = itemPage(ds, slug, origin);
     if (!page) { const r = await app(); return new Response(r.body, { status: 404, headers: r.headers }); }
-    return withMeta(html(page.html), { title: page.title, desc: page.desc, url: page.url, image });
+    return withMeta(html(page.html), { title: page.title, desc: page.desc, url: page.url, image: `${origin}/og/${page.key}.png`, alt: page.alt });
   }
   m = p.match(/^\/p\/([a-z0-9]{10})$/);
   if (m) {

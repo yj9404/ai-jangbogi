@@ -203,3 +203,7 @@ body.doc main{max-width:1080px;margin:0 auto;padding:20px 18px 40px;color:#fff}
 @media (hover:hover) and (pointer:fine){.note:not(.held):hover{z-index:5}.note:not(.held):hover .paper{filter:brightness(1.03)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 @media (min-width:1000px){.door-scroll{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-content:start}.pick .door-scroll .src,.why-list{grid-column:1/-1}.why-list ul{gap:20px 48px;grid-template-columns:repeat(3,1fr)}}
+/* GenRank.com 링크: 숫자·품목마다 보이게 */
+.why-list .sub{font-size:13px;line-height:1.5;margin:0 6px 12px}.why-list small a.gr{display:inline;font-size:13px;font-weight:600;padding:2px 0;text-decoration:underline}
+.rail small{display:block;font-size:13.5px;margin-top:2px}.rail .gr{display:block;font-size:13px}.rail .gr a{padding:6px 2px;font-size:13px}
+details li a+a{margin-left:6px;font-size:13px}

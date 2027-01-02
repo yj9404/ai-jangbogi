@@ -363,7 +363,7 @@ function sheet(html, { from, label, onClose, paper = '#fff' }) {
 function read(id) {
   const c = S.byId[id], n = $(`[data-c="${id}"]`), used = S.x !== null && S.x !== id, mine = S.x === id;
   const { el, close } = sheet(`${mag(c.v + c.z)}<p>${masked(c.reason)}</p>
-    <div class="meta">${esc(c.ai)}의 답이에요. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천했고, ${c.t4 ? (c.fresh ? '지난 3주에는 한 번도 안 나온 이름이에요. ' : `최근 4주로 보면 답 ${c.t4}개 중 ${c.m4}개예요. `) : ''}브랜드는 다 고른 뒤에 보여요. <a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">AI에게 한 질문</a></div>
+    <div class="meta">${esc(c.ai)}의 답이에요. AI ${c.aiTotal}곳 중 ${c.aiCount}곳이 추천했고, ${c.t4 ? (c.fresh ? '지난 3주에는 한 번도 안 나온 이름이에요. ' : `최근 4주로 보면 답 ${c.t4}개 중 ${c.m4}개예요. `) : ''}브랜드는 다 고른 뒤에 보여요. <a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">GenRank.com에서 이 질문 보기</a></div>
     <div class="r"><button class="btn" id="off">떼어 버리기</button><button class="btn k" id="keep">붙여 두기</button><button class="v" id="veto" ${used ? 'disabled' : ''}>${mine ? '거부권 거두기' : used ? '거부권은 이미 썼어요' : '거부권 1장 쓰기. 상대가 남겨도 빠져요'}</button></div>`, { from: n, label: `${c.item} 쪽지`, paper: PAPER[c.v % 4] });
   $('#keep', el).focus({ preventScroll: true });
   $('#keep', el).onclick = () => close();
@@ -498,9 +498,9 @@ function inside(v, first) {
   app.innerHTML = `<section class="inside"><div class="lamp" aria-hidden="true"></div><div class="w">${sampleNote(v.sample)}
     <p class="kick">${v.mode === 'solo' ? '내' : '우리'} 장보기 메모</p>
     <h1>${m.length ? `둘 다 남긴 ${m.length}개` : '냉장고가 비었어요'}</h1><p class="lead" id="cnt" role="status"></p>
-    <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(brandName(c))}</b><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</a><em class="by"></em></div></li>`).join('')}</ul>
+    <ul class="shelves">${m.map((c, i) => `<li><button class="it" data-w="${esc(c.id)}" ${looking ? 'disabled' : ''}>${icon(c.icon || c.item, i, 'out')}${icon(c.icon || c.item, i, 'full')}</button><div class="rail"><span>${esc(c.item)}</span><b>${esc(brandName(c))}</b><small>AI ${c.aiTotal}곳 중 ${c.aiCount}곳 추천</small><span class="gr">GenRank.com <a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">질문</a> · <a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">제품</a></span><em class="by"></em></div></li>`).join('')}</ul>
     ${mute.length ? `<p class="tip">${esc(mute.map((i) => i.item).join(', '))} 값은 매장에서 비교해 보세요. AI 답 ${mute[0].fact.a}개 중 금액을 말한 답이 ${mute.some((i) => i.fact.price) ? '하나 이하였어요' : '없었어요'}.</p>` : ''}
-    ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장<i></i></summary><ul>${one.map((c) => `<li><a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(c.item)}, ${esc(brandName(c))}</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
+    ${one.length ? `<details ${m.length ? '' : 'open'}><summary>메모에 못 오른 쪽지 ${one.length}장<i></i></summary><ul>${one.map((c) => `<li>${esc(c.item)}, <a href="${grE(c.entitySlug)}" target="_blank" rel="noopener">${esc(brandName(c))}</a> <a href="${grQ(c.questionSlug)}" target="_blank" rel="noopener">GenRank.com 질문</a><span>${esc(c.who)}</span></li>`).join('')}</ul></details>` : ''}
     <p class="more">${m.length ? '<button class="txtbtn" id="copy">메모를 글로 복사</button>' : ''}${v.mode === 'solo' ? '<button class="txtbtn" id="again">진짜 상대와 해 보기</button>' : ''}</p>
     ${src(v.week)}</div>
     <div class="bar"><button class="btn line" id="re">${looking ? '우리도 해 보기' : '새로 고르기'}</button><button class="btn main" id="sh">${v.mode === 'pair' ? `${esc(to(v.you))} 결과 보내기` : '결과 보내기'}</button></div></section>`;
