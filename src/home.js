@@ -13,7 +13,8 @@ export function homeBody(d, { icon, seed, ssr } = {}) {
   const count = (f) => (f?.t4 ? `최근 4주 동안 AI가 이름 댄 제품·브랜드 ${f.all4}개. 이번 주 답 ${f.a}개 중 금액을 말한 답 ${f.price}개.` : f ? `이번 주 AI가 이름 댄 제품·브랜드 ${f.names}개. 답 ${f.a}개 중 금액을 말한 답 ${f.price}개.` : '');
   const found = s ? `<div class="found"><svg class="mag" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 22C4 10 14 5 22 7c5 1 8 0 11 2 2 2 1 5 2 8 2 10-6 19-17 18C10 34 4 30 4 22z" fill="#FFD91A"/><path d="M11 17q3-6 10-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
     <p>이번 주 AI가 추천한 제품·브랜드 ${s.names}개 중 <b>${s.once}개</b>는 지난 3주에 없던 이름이에요.</p>
-    <small>이름은 매주 바뀌어서, 이름을 가리고 이유만 붙였어요.</small>
+    <small>이름은 매주 바뀌어서, 이름을 가리고 이유만 붙였어요.</small>${d.demo ? `
+    <p class="demo"><a href="/p/${esc(d.demo)}">두 사람이 다 고른 뒤 나오는 장보기 메모 예시 보기</a></p>` : ''}
     <details><summary>어떻게 셌나요</summary><p>${week}에 GenRank가 AI 6곳에 물은 질문 가운데 ${s.items}개 품목을 셌어요. 품목마다 이름이 나온 제품·브랜드 수를 더하고, 최근 4주 답에 이번 주에만 나온 이름을 따로 셌어요.</p>
     <p>금액도 셌어요. 질문에 가성비나 예산을 넣으면 답 ${s.ask[1]}개 중 ${s.ask[0]}개가 금액을 말했고, 그냥 추천해 달라고 하면 ${s.rest[1]}개 중 ${s.rest[0]}개뿐이었어요. 값은 매장에서 같이 보세요.</p>
     <p>품목마다 센 숫자 옆에 그 품목을 잰 GenRank.com 질문 페이지를 달았어요. <a href="#why">품목별 숫자와 링크 보기</a></p></details></div>` : '';

@@ -207,3 +207,4 @@ body.doc main{max-width:1080px;margin:0 auto;padding:20px 18px 40px;color:#fff}
 .why-list .sub{font-size:13px;line-height:1.5;margin:0 6px 12px}.why-list small a.gr{display:inline;font-size:13px;font-weight:600;padding:2px 0;text-decoration:underline}
 .rail small{display:block;font-size:13.5px;margin-top:2px}.rail .gr{display:block;font-size:13px}.rail .gr a{padding:6px 2px;font-size:13px}
 details li a.q{margin-left:6px;font-size:13px;white-space:nowrap}
+.found .demo{margin:6px 0 2px;font:600 14px/1.5 "IBM Plex Sans KR",sans-serif;letter-spacing:0}.found .demo a{text-decoration:underline;display:inline-block;padding:4px 0}

@@ -146,9 +146,11 @@ const presets = (ds) => PRESETS.map((p) => ({ ...p, items: p.items.filter((k) =>
 const publicItem = (ds) => ({ key, item, icon, group, question }) => ({ key, item, icon, group, question, fact: publicFact(ds.facts[key]) });
 const cardsOf = (ds, items) => items.flatMap((i) => ds.byKey.get(i.key));
 const deckOf = (ds, items) => ({ week: ds.data.week, sample: !!ds.data.sample, items: items.map(publicItem(ds)), cards: cardsOf(ds, items).map((c) => publicCard(ds, c)) });
+// 두 사람이 끝까지 고른 예시 페어(12월 27일 주 카드, 매운 라면·세탁세제). 토큰 없이 열면 결과와 장보기 메모를 보기만 한다.
+const DEMO_PAIR = 'i54m4sm6uk';
 const allCards = (ds) => {
   const d = deckOf(ds, ds.items);
-  return { ...d, sum: summary(d.items.map((i) => ({ fact: i.fact, question: ds.byKey.get(i.key)[0].questionText }))), groups: GROUPS, presets: presets(ds), max: MAX_ITEMS };
+  return { ...d, demo: ds.data.sample ? null : DEMO_PAIR, sum: summary(d.items.map((i) => ({ fact: i.fact, question: ds.byKey.get(i.key)[0].questionText }))), groups: GROUPS, presets: presets(ds), max: MAX_ITEMS };
 };
 
 // 매시 15분 예약 실행. 이번 주(일요일 시작) 카드가 다 있으면 GenRank를 부르지 않는다.
