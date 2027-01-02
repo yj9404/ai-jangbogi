@@ -250,6 +250,8 @@ function pan(now) {
 function say() {
   const it = S.items[S.z], n = it.cards.length, lim = keepLimit(n), over = overBy(S.z), f = S.deck.items.find((i) => i.key === it.key)?.fact;
   $('#t').innerHTML = `${esc(it.name)}, <br>${n > lim ? `${NUM[lim]} 장만 남기고 떼어 주세요` : '싫으면 떼어 주세요'}`;
+  const q = S.deck.items.find((i) => i.key === it.key)?.question, sa = $('.src a');
+  if (sa && q) { sa.href = grQ(q); sa.textContent = `GenRank.com ${it.name} 질문`; } // 쪽지 숫자의 출처를 지금 칸의 질문 페이지로
   $('#sub').textContent = S.arm ? `거부권을 붙일 쪽지를 누르세요. 상대가 남겨도 빠져요.` : S.z && f?.t4 ? `4주 동안 AI가 이름 댄 ${f.all4}개 중 ${n}개예요.` : '쪽지를 끌어서 떼요. 누르면 크게 보여요.';
   const nx = $('#next');
   nx.classList.toggle('hold', over > 0);
